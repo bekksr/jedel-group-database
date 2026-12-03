@@ -172,5 +172,6 @@ For shared AI quotas across backend workers, run Redis and set `REDIS_URL` in th
 - [Windows setup](docs/WINDOWS_SETUP.md) and [macOS setup](docs/MACOS_SETUP.md)
 - [Authentication and roles](docs/AUTHENTICATION.md)
 - [Jedel AI](docs/AI_COPILOT.md)
+- [AI usage disclosure](AI_USAGE.md)
 - [API reference](docs/API.md)
 - [Verification and testing](docs/VERIFICATION.md)
