@@ -10,6 +10,7 @@ import tempfile
 import time
 import unittest
 import urllib.request
+from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.models import User, Group
 from django.db import connection
@@ -17,6 +18,7 @@ from django.test import override_settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from config.test_runner import assert_isolated
 from .models import Product, PurchaseOrder, Supplier
+from .auth_views import AccountThrottle
 
 @unittest.skipUnless(os.getenv('JEDEL_BROWSER_TESTS') == '1', 'Opt-in: set JEDEL_BROWSER_TESTS=1 and install Playwright Chromium')
 class BrowserWorkflowTests(StaticLiveServerTestCase):
@@ -89,7 +91,15 @@ class BrowserWorkflowTests(StaticLiveServerTestCase):
                     browser_command = [node, str(frontend / 'node_modules/@playwright/test/cli.js'), 'test']
                     if env.get('JEDEL_E2E_GREP'):
                         browser_command += ['--grep', env['JEDEL_E2E_GREP']]
-                    result = subprocess.run(browser_command, cwd=frontend, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=150, **flags)
+                    # Every browser context reaches Django from this same
+                    # loopback address. X-Forwarded-For is intentionally not
+                    # trusted in the isolated test server, so the real login
+                    # throttle would rate-limit unrelated UI scenarios after
+                    # ten successful test logins. Auth throttling is covered
+                    # separately by backend tests; relax it only while this
+                    # disposable browser suite is running.
+                    with patch.object(AccountThrottle, 'rate', '1000/min'):
+                        result = subprocess.run(browser_command, cwd=frontend, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=150, **flags)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     print(result.stdout, flush=True)
                 finally:
