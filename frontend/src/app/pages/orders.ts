@@ -25,6 +25,7 @@ import { Store } from "../store";
 import { ProductSelector } from '../components/product-selector';
 import { displayCatalogName } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
+import { CsvExport } from '../core/data/csv-export';
 import {
   allowedTransitions,
   localDate,
@@ -41,6 +42,8 @@ export class OrdersPage {
   readonly text = inject(UiLanguage).text;
   readonly displayName = displayCatalogName;
   readonly data = inject(Store);
+  private readonly csv = inject(CsvExport);
+  downloadCsv() { this.csv.download('jedel-orders.csv', ['Order ID', 'Supplier', 'Date', 'Status', 'Total KZT'], this.filtered().map(o => [o.order_id, this.supplierName(o.supplier_id), o.order_date, o.status, this.total(o)])); }
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);

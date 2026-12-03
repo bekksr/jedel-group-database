@@ -29,8 +29,8 @@
     @if (messages().length === 0) {
       <div class="welcome-state">
         <div class="welcome-mark" aria-hidden="true">✦</div>
-        <h3>{{ text('How can I help with your purchasing work?') }}</h3>
-        <p>{{ text('Ask in your own words. I can search the shared catalog and, when your role allows, check inventory and order details.') }}</p>
+        <h3>{{ text('What can I help you with?') }}</h3>
+        <p>{{ text('Ask in your own words. I can answer general questions or search the shared catalog and, when your role allows, check inventory and order details.') }}</p>
         <div class="prompt-list">
           @if (caps()?.inventory) {
             <button type="button" class="prompt-chip" [disabled]="busy()" (click)="suggestInventory()">{{ text('Use local low-stock question') }}</button>
@@ -44,7 +44,7 @@
     @for (item of messages(); track $index) {
       <article class="chat-message" [class.user-message]="item.kind === 'user'" [class.assistant-message]="item.kind === 'assistant'">
         @if (item.kind === 'assistant') {<span class="message-avatar" aria-hidden="true">✦</span>}
-        <div class="message-body"><strong>{{ item.kind === 'user' ? text('You') + ':' : 'Jedel AI' }}</strong><p>{{ item.kind === 'assistant' ? text(displayText(item.text)) : item.text }}</p>@if (item.source) {<small>{{ text(item.source) }}</small>}</div>
+        <div class="message-body"><strong>{{ item.kind === 'user' ? text('You') + ':' : 'Jedel AI' }}</strong><p>{{ item.kind === 'assistant' ? text(displayText(item.text)) : item.text }}</p>@if (item.source) {<small>{{ text(item.source) }}</small>}@if(item.kind === 'assistant') {<button type="button" class="secondary" (click)="copyMessage(item.text,$index)">{{ text(copiedMessage() === $index ? 'Copied' : 'Copy response') }}</button>}</div>
       </article>
     }
     @if (busy()) {<div class="typing-indicator" role="status"><span></span><span></span><span></span><em>{{ text('Jedel AI is thinking…') }}</em></div>}
@@ -52,7 +52,7 @@
   <div class="composer-area">
     <form class="composer" (ngSubmit)="chat()">
       <label class="sr-only" for="copilot-message">{{ text('Message Jedel AI') }}</label>
-      <textarea id="copilot-message" name="message" aria-describedby="copilot-send-help" [(ngModel)]="message" (keydown)="onComposerKeydown($event)" [disabled]="busy() || auth.restoring() || !caps() || !auth.user()" maxlength="1000" rows="2" [placeholder]="text('Ask anything about your catalog…')"></textarea>
+      <textarea id="copilot-message" name="message" aria-describedby="copilot-send-help" [(ngModel)]="message" (keydown)="onComposerKeydown($event)" [disabled]="busy() || auth.restoring() || !caps() || !auth.user()" maxlength="2000" rows="2" [placeholder]="text('Ask Jedel AI anything…')"></textarea>
       <button class="send-button" [disabled]="busy() || !canSend()" [attr.aria-label]="text('Send message')" [title]="text('Send message')"><span aria-hidden="true">↑</span><span>{{ text('Ask Jedel AI') }}</span></button>
     </form>
     @if (caps()?.chat_configured && caps()?.chat_allowed && auth.user()) {<label class="consent-check"><input type="checkbox" name="consent" [(ngModel)]="consent" [disabled]="busy() || auth.restoring() || localMessage()"><span>{{ text('Allow Groq to process general chat messages. Catalog and ERP results stay in this application.') }}</span></label>}

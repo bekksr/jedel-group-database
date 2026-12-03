@@ -115,21 +115,21 @@ AI_PROVIDER=groq
 GROQ_API_KEY=
 AI_MODEL=openai/gpt-oss-20b
 AI_TIMEOUT_SECONDS=15
-AI_MAX_OUTPUT_TOKENS=512
-AI_DAILY_CALL_LIMIT=100
-AI_USER_DAILY_CALL_LIMIT=20
-AI_CHAT_REQUESTS_PER_MINUTE=5
+AI_MAX_OUTPUT_TOKENS=2048
+AI_DAILY_CALL_LIMIT=500
+AI_USER_DAILY_CALL_LIMIT=60
+AI_CHAT_REQUESTS_PER_MINUTE=10
 ```
 
 To activate Groq, privately edit **backend/.env**: set `AI_ENABLED=true`, `AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-20b`, and paste your key only into `GROQ_API_KEY`. Restart Django. This task did not edit your private file or credentials. Existing shell environment variables take precedence over the file. Never put the key in Angular, screenshots, Git or chat.
 
-Run `python manage.py copilot_status` in the activated backend virtual environment. It reports provider/model, key presence, enabled state and local tools without making network/database requests. Configuration readiness is not a successful connectivity test. The inspected local file loads correctly, but AI is disabled and the Groq key is missing. The compatible SDK exists in `.venv`; system Python may lack it.
+Run `python manage.py copilot_status` in the activated backend virtual environment. It reports provider/model, key presence, enabled state and local tools without making network/database requests. Configuration readiness is not a successful connectivity test. The compatible SDK is installed in the project virtual environment; system Python may lack it. This documentation does not inspect or report private `.env` values.
 
 Keep your Groq project/account on Free Tier; do not enable paid billing. The application cannot inspect or enforce your provider account's billing tier. It does not upgrade accounts or enable paid features and has no fallback. HTTP 429 returns an actionable limit message; invalid credentials, timeouts and outages return sanitized errors. Ordinary PostgreSQL/Decimal tools remain usable independently.
 
-Safeguards: one inference attempt and at most one local tool per chat; no retries, 15-second default timeout (bounded 1-30), 512 output tokens (bounded 128-1024), input at most 1000 characters. Chat rate is configurable (default 5/min per user, max 20). General local Copilot requests retain 30/min per user or anonymous IP. Provider attempts, including failures, consume rolling 24-hour global/per-user budgets (100/20 default). The development LocMemCache resets on restart and is per process; multiworker deployment needs a shared atomic cache and edge throttling. These application ceilings do not prove a free provider billing tier.
+Safeguards: one inference attempt and at most one local tool per chat; no retries, 15-second default timeout (bounded 1-30), an output budget of at least 2,048 tokens (configurable up to 4,096), input at most 2,000 characters, and up to eight recent general conversation messages. Chat is limited to 10/min per user. Provider attempts, including failures, consume rolling 24-hour global/per-user budgets (500/60 defaults). The development LocMemCache resets on restart and is per process; multiworker deployment needs a shared atomic cache and edge throttling. Older `.env` values below the new minimums no longer reduce the chat budget. These application ceilings do not increase Groq organization limits.
 
-Private tool results are not sent to the provider. Only the currently consented user message leaves Django; never type confidential data into external chat. Recognizable credentials, email addresses and mutation commands are rejected before transmission, but this is not comprehensive data-loss prevention. No prompt/key/tool-result logging is added. Provider retention policies are controlled by Groq; unsupported `store` is omitted, not set to false.
+Private tool results are not sent to the provider. With consent enabled, the current general chat message and up to eight recent general conversation messages leave Django; never type confidential data into external chat. Recognizable credentials, email addresses and mutation commands are rejected before transmission, but this is not comprehensive data-loss prevention. No prompt/key/tool-result logging is added. Provider retention policies are controlled by Groq; unsupported `store` is omitted, not set to false.
 
 Optional smoke test, **only after separate explicit approval**:
 

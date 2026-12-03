@@ -1,3 +1,14 @@
+BIS lecture: Friday, 13:00-16:00
+Group: BIS | Team: 4 | Project: Jedel.Group
+
+| Student ID | GitHub username | My contribution |
+| --- | --- | --- |
+| 24B032061 | bekksr | System analysis and business logic |
+| 24B031772 | OVERLORDEX | Database and backend |
+| 24B031684 | kollei | Frontend development |
+| 24B031700 | yerbolat-bek | Architecture and access control |
+| 24B031679 | kamshat18 | Testing and integration |
+
 # 🏢 Jedel.Group — ERP Supplier & Purchasing System
 
 An educational ERP project that brings suppliers, products, purchasing and inventory together in one team workspace.
@@ -27,6 +38,15 @@ Jedel.Group helps purchasing teams manage their everyday work from a shared, str
 - 🤖 **Jedel AI:** ask questions, search and compare products, and get recommendations using Groq and authorized ERP tools.
 - 🗄️ **PostgreSQL integration:** store and retrieve relational business data through Django.
 - 🌍 **Cross-platform development:** set up locally on Windows or macOS, or use Docker.
+
+## End-term demo components
+
+| Component | Status | Evidence |
+| --- | --- | --- |
+| Five or more functions | Works | Registration, catalog and supplier browsing, order creation, approval/delivery and analytics; see `backend/apps/purchasing/` and `frontend/src/app/`. |
+| Multi-language | Works | English, Russian and Kazakh labels with saved selection; see [`frontend/src/app/core/ui-language.ts`](frontend/src/app/core/ui-language.ts). |
+| Search | Works | Public product search by name/category; see [`backend/apps/purchasing/api/catalog.py`](backend/apps/purchasing/api/catalog.py). |
+| Admin panel | Works | Django Admin for role-protected records; see [`backend/apps/purchasing/admin.py`](backend/apps/purchasing/admin.py). |
 
 ## 💻 Tech Stack
 
@@ -126,21 +146,25 @@ Open **Jedel AI** in the application to ask questions, search the catalog, compa
 
 Groq-powered conversation requires a privately configured API key. Keep it in local environment configuration, never in source control. See the [Jedel AI guide](docs/AI_COPILOT.md) for configuration, consent and limitations.
 
-## 👨‍💻 Team Members
+## Exports and daily bonuses
 
-| Team member | Role |
-| --- | --- |
-| Bekarys | System Analysis & Business Logic |
-| Amir | Data / Database & Backend |
-| Aslan | Frontend Development |
-| Yerbolat | Architecture & Security |
-| Kamshat | Testing & Integration |
+- Signed-in users with workspace read access can export the currently filtered product catalog (including price and stock), suppliers, and orders to Excel-friendly CSV. Logged-out visitors can export only public fields; private stock, prices, order values and supplier contacts stay hidden.
+- The profile menu includes two daily mini-games, each with three attempts: a two-question procurement quiz (25 points per correct answer; up to 50 per round) and a 4 x 4 memory match (200 points for matching all eight pairs within 30 seconds). One point represents 1 KZT under the bonus rate. The maximum is 150 quiz points plus 600 memory points, or 750 points (750 KZT) per day. Redemption/payment is not implemented; points are an in-app bonus balance. The memory attempt ends automatically when its timer expires. The bonus ledger is separate from the four business tables.
+- New isolated development databases receive the rewards table through normal Django migrations. Existing databases are not migrated automatically. Review before running `python manage.py migrate rewards` on any intended database.
+- Jedel AI supports general questions and creative language requests as well as procurement questions. Responses have a 2,048-token minimum budget (configurable up to 4,096), with 60 provider requests per user per rolling 24 hours, 10 chat requests per minute per user and 500 provider requests per day globally. Groq organization-level limits also apply.
+
 
 ## 📚 Documentation
+
+### Repository layout for the course submission
+
+Application source is organized as `backend/` (Django API) and `frontend/` (Angular client), rather than a combined `src/` directory. The versioned catalog seed is [`database/shared_catalog.json`](database/shared_catalog.json); isolated development setup synchronizes it without replacing local business records. Environment templates are `.env.example` and `backend/.env.example`; `.gitignore` excludes private `.env` files and generated artifacts. The use-case diagram is [`docs/uml/jedel_group_use_case.svg`](docs/uml/jedel_group_use_case.svg), and the ER diagram is [`docs/uml/entity_relationship_diagram.png`](docs/uml/entity_relationship_diagram.png).
 
 ### Roles, public catalog and shared AI limits
 
 Visitors can browse product and category names, supplier names, and order summaries without registering. Guest views omit supplier contact details, inventory, prices and other private purchasing fields; guests cannot create or change orders. Registration creates a normal **User** account with catalog and supplier/order read access, permission to use Jedel AI, and permission to create orders. Order approval and administration remain assigned to higher roles. Existing **Purchasing Employee** accounts retain their role and equivalent User capabilities; legacy **Basic User** accounts are treated as User. Analytics and Jedel AI navigation is hidden from guests and accounts without read access. PostgreSQL uses the restricted `erp_app` service identity; per-person roles are enforced by Django, not by separate SQL logins. `database/roles.sql` is documentation-only; provision a service account only with the reviewed `database/app_user_docker.sql` procedure.
+
+Authentication sessions expire after 30 minutes of inactivity. Rate limits ignore client-supplied `X-Forwarded-For` by default (`NUM_PROXIES=0`). Set `NUM_PROXIES` to the exact number of trusted reverse proxies only when the backend is reachable exclusively through that proxy chain; never trust arbitrary forwarded headers.
 
 For shared AI quotas across backend workers, run Redis and set `REDIS_URL` in the environment. Docker Compose starts Redis automatically. Native local development can omit `REDIS_URL` and uses a per-process cache until Redis is configured. Do not put Redis credentials into tracked files.
 

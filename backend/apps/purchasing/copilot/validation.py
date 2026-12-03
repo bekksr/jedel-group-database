@@ -62,10 +62,10 @@ class AnalyticsInput(StrictSerializer):
 
 class HistoryEntry(StrictSerializer):
     role = serializers.ChoiceField(choices=['user', 'assistant'])
-    content = serializers.CharField(max_length=1000)
+    content = serializers.CharField(max_length=1500)
 
 
 class ChatInput(StrictSerializer):
-    message = serializers.CharField(max_length=1000)
+    message = serializers.CharField(max_length=2000)
     consent_to_provider = serializers.BooleanField(default=False)
     history = HistoryEntry(many=True, required=False, max_length=8, default=list)

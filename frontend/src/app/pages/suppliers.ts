@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Store } from "../store";
 import { UiLanguage } from '../core/ui-language';
 import { catalogNamePrefix, displayCatalogName } from '../core/data/product-metadata';
+import { CsvExport } from '../core/data/csv-export';
 
 @Component({selector:"ng-component-suppliers",
   imports: [WorkspaceStatus, FormsModule, RouterLink],
@@ -55,6 +56,7 @@ import { catalogNamePrefix, displayCatalogName } from '../core/data/product-meta
           </select>
         </label>
         <p class="result-count" role="status">{{ text('{count} of {total} suppliers', {count: filtered().length, total: data.suppliers().length}) }}</p>
+        <button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>
       </div>
 
       <div class="cards catalog-cards">
@@ -127,6 +129,8 @@ export class SuppliersPage {
 
   readonly data = inject(Store);
   readonly query = signal("");
+  private readonly csv = inject(CsvExport);
+  downloadCsv() { this.csv.download('jedel-suppliers.csv', ['Supplier ID', 'Supplier', 'Email', 'Phone', 'Address'], this.filtered().map(s => [s.supplier_id, this.displayName(s.supplier_name), s.email, s.phone, s.address])); }
   readonly canOrder = computed(() => this.data.canWrite() && this.data.permissions().createOrders);
   readonly filtered = computed(() => {
     const query = this.query().trim().toLowerCase();

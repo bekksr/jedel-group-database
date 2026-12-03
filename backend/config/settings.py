@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'apps.purchasing.apps.PurchasingConfig',
+    'apps.rewards.apps.RewardsConfig',
 ]
 if ((os.getenv('JEDEL_ISOLATED_DEVELOPMENT') == '1' and os.getenv('DB_NAME', '').strip() == 'jedel_dev')
         or os.getenv('JEDEL_ISOLATED_TESTS') == '1'):
@@ -52,6 +53,8 @@ STATIC_URL = 'static/'
 AUTH_PASSWORD_VALIDATORS = [{'NAME': 'django.contrib.auth.password_validation.' + name} for name in ['UserAttributeSimilarityValidator', 'MinimumLengthValidator', 'CommonPasswordValidator', 'NumericPasswordValidator']]
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_AGE = 1800
+SESSION_SAVE_EVERY_REQUEST = True
 CSRF_COOKIE_SAMESITE = 'Lax'
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
@@ -69,6 +72,12 @@ DATABASES = {
 }
 CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:4200,http://127.0.0.1:4200')
 CORS_URLS_REGEX = r'^/api/.*$'
+try:
+    NUM_PROXIES = int(os.getenv('NUM_PROXIES', '0'))
+except ValueError as exc:
+    raise ImproperlyConfigured('NUM_PROXIES must be a nonnegative integer.') from exc
+if NUM_PROXIES < 0:
+    raise ImproperlyConfigured('NUM_PROXIES must be a nonnegative integer.')
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated', 'apps.purchasing.api.permissions.ReadOrWriteAccess'],
     'DEFAULT_AUTHENTICATION_CLASSES': ['apps.purchasing.api.authentication.AccountSessionAuthentication'],
@@ -77,6 +86,9 @@ REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 25,
+    'DEFAULT_THROTTLE_RATES': {'daily_games': '30/min'},
+    # Ignore client-supplied X-Forwarded-For unless a trusted proxy count is configured.
+    'NUM_PROXIES': NUM_PROXIES,
     'TEST_REQUEST_DEFAULT_FORMAT': 'json',
 }
 LANGUAGE_CODE = 'en-us'
@@ -155,7 +167,9 @@ AI_PROVIDER = os.getenv('AI_PROVIDER', 'groq')
 AI_MODEL = os.getenv('AI_MODEL', 'openai/gpt-oss-20b').strip()
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
 AI_TIMEOUT_SECONDS = min(30, max(1, int(os.getenv('AI_TIMEOUT_SECONDS', '15'))))
-AI_MAX_OUTPUT_TOKENS = min(1024, max(128, int(os.getenv('AI_MAX_OUTPUT_TOKENS', '512'))))
-AI_DAILY_CALL_LIMIT = min(1000, max(1, int(os.getenv('AI_DAILY_CALL_LIMIT', '100'))))
-AI_USER_DAILY_CALL_LIMIT = min(100, max(1, int(os.getenv('AI_USER_DAILY_CALL_LIMIT', '20'))))
-AI_CHAT_REQUESTS_PER_MINUTE = min(20, max(1, int(os.getenv('AI_CHAT_REQUESTS_PER_MINUTE', '5'))))
+# Keep a usable long-form answer budget when older local env files set 768;
+# permit an operator to raise it further without exceeding the app's 4096 cap.
+AI_MAX_OUTPUT_TOKENS = min(4096, max(2048, int(os.getenv('AI_MAX_OUTPUT_TOKENS', '2048'))))
+AI_DAILY_CALL_LIMIT = min(1000, max(500, int(os.getenv('AI_DAILY_CALL_LIMIT', '500'))))
+AI_USER_DAILY_CALL_LIMIT = min(100, max(60, int(os.getenv('AI_USER_DAILY_CALL_LIMIT', '60'))))
+AI_CHAT_REQUESTS_PER_MINUTE = min(20, max(10, int(os.getenv('AI_CHAT_REQUESTS_PER_MINUTE', '10'))))

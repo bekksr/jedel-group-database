@@ -19,6 +19,7 @@ export class CopilotPage {
   comparison = signal<Comparison | null>(null); inventory = signal<Inventory | null>(null); draft = signal<OrderDraft | null>(null);
   suppliers = signal<{supplier_id: number; supplier_name: string}[]>([]);
   messages = signal<{kind: 'user' | 'assistant'; text: string; source?: string}[]>([]);
+  copiedMessage = signal(-1);
   status = signal<{order_id: number; status: string} | null>(null);
   query = ''; category = ''; match = 'partial'; message = ''; consent = false;
   quantity = 1; supplierId = 0; csv = ''; approved = false; equivalent = false;
@@ -131,6 +132,7 @@ export class CopilotPage {
   suggest(message: string) {this.message = message;}
   newChat() {
     this.messages.set([]);
+    this.copiedMessage.set(-1);
     this.chatHistory = [];
     this.message = '';
     this.consent = false;
@@ -141,6 +143,10 @@ export class CopilotPage {
     this.inventory.set(null);
     this.draft.set(null);
     this.status.set(null);
+  }
+  async copyMessage(text: string, index: number) {
+    try { await navigator.clipboard.writeText(text); this.copiedMessage.set(index); }
+    catch { this.error.set('Clipboard access is unavailable in this browser.'); }
   }
   toolResultsOpen() {
     return !!(this.searchResult() || this.selected() || this.comparison() || this.inventory() || this.draft() || this.status());
@@ -155,7 +161,7 @@ export class CopilotPage {
     const local = this.localMessage();
     const result = await this.api.post<ChatResult>('chat', {message: text, consent_to_provider: this.consent, history: local ? [] : this.chatHistory});
     if (generation === this.generation) {
-      if (result.kind === 'conversation' && !local) this.chatHistory = [...this.chatHistory, {role: 'user' as const, content: text}, {role: 'assistant' as const, content: result.message.slice(0, 1000)}].slice(-8);
+      if (result.kind === 'conversation' && !local) this.chatHistory = [...this.chatHistory, {role: 'user' as const, content: text.slice(0, 1500)}, {role: 'assistant' as const, content: result.message.slice(0, 1500)}].slice(-8);
       else this.chatHistory = [];
       const source = result.kind === 'product_advice' || result.kind === 'analytics' || result.kind === 'inventory' || result.kind === 'order_status' || result.kind === 'ai_interpreted_catalog_search' ? 'Source: PostgreSQL' : undefined;
       const responseText = result.kind === 'inventory' ? 'Here are the current inventory levels.' : result.kind === 'order_status' ? 'Here is the current order status.' : (result.message ?? 'Catalog search completed.');

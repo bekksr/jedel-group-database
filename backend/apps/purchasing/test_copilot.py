@@ -391,12 +391,16 @@ class ProviderTests(TestCase):
             self.assertEqual(readiness(),'disabled')
 
     def test_english_and_russian_general_replies(self):
-        for message, answer in [('Hello','Hello!'),('Привет','Здравствуйте!')]:
+        for message, answer in [('Hello','Hello!'),('Привет','Здравствуйте!'),
+                                ('Расскажи самую длинную скороговорку на русском', 'Длинная русская скороговорка.')]:
             sdk=MagicMock();client=sdk.OpenAI.return_value.__enter__.return_value
             client.responses.create.return_value=SimpleNamespace(output=[],output_text=answer,status='completed')
             with patch.dict(sys.modules,{'openai':sdk}):
                 self.assertEqual(GroqInterpreter().interpret(message),{'tool':'conversation','message':answer})
-            self.assertEqual(client.responses.create.call_args.kwargs['input'],message)
+            request=client.responses.create.call_args.kwargs
+            self.assertEqual(request['input'],message)
+            self.assertIn('tongue twisters',request['instructions'])
+            self.assertIn('confident, playful mentor',request['instructions'])
             self.assertEqual(client.responses.create.call_count,1)
 
     def test_rate_key_and_outage_errors_are_sanitized_without_retry(self):

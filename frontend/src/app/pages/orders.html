@@ -131,6 +131,7 @@
       </select>
     </label>
     <p class="result-count" role="status">{{ text('{count} of {total} orders', {count: filtered().length, total: data.orders().length}) }}</p>
+    <button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>
   </div>
   <div class="table-wrap">
     <table [attr.aria-label]="text('Purchase orders')">

@@ -6,6 +6,7 @@ import { PublicCatalogService, PublicProduct, PublicProductOrdering } from '../c
 import { apiError } from '../core/data/api-errors';
 import { displayProductName } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
+import { CsvExport } from '../core/data/csv-export';
 @Component({selector: 'app-public-catalog', imports: [FormsModule], template: `
   <div class="heading"><div><h1>{{ text('Products') }}</h1><p class="subtitle">{{ text('Explore the Jedel.Group product catalog.') }}</p></div>
   </div>
@@ -29,6 +30,7 @@ import { UiLanguage } from '../core/ui-language';
         <option value="-product_id">{{ text('Product ID ↓') }}</option>
       </select>
     </label>
+    <button type="button" class="secondary" [disabled]="loading() || !products().length" (click)="downloadCsv()">{{ text('Export current page CSV') }}</button>
   </div>
   @if(categoryError()) {<p class="error" role="alert">{{ text('Categories could not be loaded.') }} <button class="secondary" (click)="loadCategories()">{{ text('Retry categories') }}</button></p>}
   @if(loading()) {<p role="status">{{ text('Loading products...') }}</p>}
@@ -50,6 +52,7 @@ import { UiLanguage } from '../core/ui-language';
 export class PublicCatalogPage {
   readonly displayName = displayProductName;
   readonly text = inject(UiLanguage).text;
+  private readonly csv = inject(CsvExport);
   private readonly service = inject(PublicCatalogService);
   private readonly destroy = inject(DestroyRef);
   private readonly requests = new Subject<number>();
@@ -58,6 +61,7 @@ export class PublicCatalogPage {
   readonly products = signal<PublicProduct[]>([]); readonly categories = signal<string[]>([]);
   readonly loading = signal(false); readonly error = signal(''); readonly categoryError = signal(false);
   readonly count = signal(0); readonly next = signal(false); readonly previous = signal(false);
+  downloadCsv() { this.csv.download('jedel-public-catalog.csv', ['Product ID', 'Product', 'Category'], this.products().map(p => [p.product_id, this.displayName(p.product_name), p.category])); }
   constructor() {
     this.requests.pipe(startWith(0), switchMap(delay => {
       this.loading.set(true); this.error.set(''); this.products.set([]);
