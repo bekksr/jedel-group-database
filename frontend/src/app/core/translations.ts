@@ -197,6 +197,7 @@ export const translations: Translations = {
   "Order progress": { ru: "Прогресс заказа", kk: "Тапсырыстың орындалуы" },
   "Stage {stage} of 3": { ru: "Этап {stage} из 3", kk: "3 кезеңнің {stage}-кезеңі" },
   "Demo cashback": { ru: "Демо-кэшбэк", kk: "Демо-кэшбэк" },
+  "Photo credits": { ru: "Источники фотографий", kk: "Фотосурет дереккөздері" },
   "Virtual cashback points": { ru: "Виртуальные баллы кэшбэка", kk: "Виртуалды кэшбэк балдары" },
   "{rate}% on delivered orders, rounded down to whole virtual points.": {
     ru: "{rate}% от суммы доставленного заказа в виртуальных баллах с округлением вниз.",

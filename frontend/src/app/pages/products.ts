@@ -7,12 +7,13 @@ import { Product, Supplier } from "../models";
 import { Store } from "../store";
 import { catalogNamePrefix, demoProductDescription, displayCatalogName, isDemoProduct, legacyProductDescription } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
+import { ProductPhoto } from '../components/product-photo';
 
 type ProductOrdering = '' | 'product_name' | '-product_name' | 'unit_price' | '-unit_price';
 type StockFilter = '' | 'in' | 'out';
 
 @Component({selector:"ng-component-products",
-  imports: [WorkspaceStatus, DecimalPipe, FormsModule, RouterLink],
+  imports: [WorkspaceStatus, DecimalPipe, FormsModule, RouterLink, ProductPhoto],
   template: `
     <h1>{{ text('Products') }}</h1>
     <p class="subtitle">{{ text('Browse the catalog, check warehouse stock, and add items to a purchase order.') }}</p>
@@ -85,6 +86,7 @@ type StockFilter = '' | 'in' | 'out';
       <div class="cards catalog-cards">
         @for (product of filtered(); track product.product_id) {
           <article class="panel catalog-card" [attr.data-demo]="isDemo(product.product_name) ? 'true' : null">
+            <app-product-photo [name]="product.product_name" />
             <p class="category">{{ product.category || text('Uncategorized') }}</p>
             <h2>{{ displayName(product.product_name) }}</h2>
             <div class="actions">@if(data.permissions().manageCatalog) {<button type="button" class="secondary" [disabled]="busy() || data.loading()" (click)="edit(product)">{{ text('Edit') }}</button>}@if(data.permissions().deleteRecords) {<button type="button" class="secondary" [disabled]="busy() || data.loading()" (click)="remove(product)">{{ text('Delete') }}</button>}</div>
@@ -133,6 +135,9 @@ type StockFilter = '' | 'in' | 'out';
           </div>
         }
       </div>
+      @if (filtered().length) {
+        <p class="hint"><a href="catalog-photos/credits.html">{{ text('Photo credits') }}</a></p>
+      }
     }
   `,
 })
