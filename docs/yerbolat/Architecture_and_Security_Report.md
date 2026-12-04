@@ -285,15 +285,7 @@ The team report later says that all four jobs passed. I did not check this run a
 - The grant script covers the four business tables and the Django authentication tables. Tables added later (for example by the rewards app) need new grants. I have not checked this yet.
 - The grant script and the Docker setup are for the isolated development database, not for production.
 
-## 12. Next steps
-
-1. Ask the owner of the testing report to update SYS-18 to PASS and add the evidence from section 6.4.
-2. Check a fresh install: clone into a clean folder without '.env', run the setup script and 'docker compose up --build', and confirm that the backend runs as 'erp_app'.
-3. Run the new 'test_accounts.py' test in CI or with PostgreSQL 17 tools.
-4. Check whether tables from newer features need new grants, and add them to 'app_user_docker.sql'.
-5. Write the 'erp_app' rights and the owner/runtime split into the project docs. This report can be the base.
-
-## 13. Links to proof
+## 12. Links to proof
 
 | What | Link |
 |---|---|
@@ -303,7 +295,7 @@ The team report later says that all four jobs passed. I did not check this run a
 | Dockerfile conflict fix | [commit f68c072](https://github.com/bekksr/jedel-group-database/commit/f68c072) |
 | Access and security block | [connection.ts](https://github.com/bekksr/jedel-group-database/blob/main/frontend/src/app/pages/connection.ts), [accounts.py](https://github.com/bekksr/jedel-group-database/blob/main/backend/apps/purchasing/accounts.py) |
 
-## 14. Evidence kept for the defense
+## 13. Evidence kept for the defense
 
 I keep these items without any password or '.env' content.
 
@@ -318,7 +310,7 @@ I keep these items without any password or '.env' content.
 | 'test_roles.sql' output | role limits on the local copy database |
 | Browser console output of the SYS-18 requests (403, 400, 200) and the 'auth_user' query after them | Security Administrator limits |
 
-## 15. Reproduction commands
+## 14. Reproduction commands
 
 '''bash
 # Start the stack
@@ -336,6 +328,6 @@ docker compose logs init --tail 15
 
 Do not use 'docker compose down -v' if the database volume holds data you need. Do not commit '.env', passwords or API keys.
 
-## 16. Conclusion
+## 15. Conclusion
 
 The backend now runs without PostgreSQL superuser rights, and I checked this on the running system. One owner account prepares the database at startup, and one restricted account serves the website. I tested the website roles through order creation, approval, delivery and stock updates. A new settings block shows the access state to users, and the Security Administrator scenario (SYS-18) passed. What remains is a fresh-install check, running the new test in CI, grants for newer tables, and the project documentation.
