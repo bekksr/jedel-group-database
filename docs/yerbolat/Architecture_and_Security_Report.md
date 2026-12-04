@@ -330,4 +330,4 @@ Do not use 'docker compose down -v' if the database volume holds data you need. 
 
 ## 15. Conclusion
 
-The backend now runs without PostgreSQL superuser rights, and I checked this on the running system. One owner account prepares the database at startup, and one restricted account serves the website. I tested the website roles through order creation, approval, delivery and stock updates. A new settings block shows the access state to users, and the Security Administrator scenario (SYS-18) passed. What remains is a fresh-install check, running the new test in CI, grants for newer tables, and the project documentation.
+The backend now runs without PostgreSQL superuser rights, and I checked this on the running system. One owner account prepares the database at startup, and one restricted account serves the website. I tested the website roles through order creation, approval, delivery and stock updates. A new settings block shows the access state to users, and the Security Administrator scenario (SYS-18) passed.
