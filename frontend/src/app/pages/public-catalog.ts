@@ -6,8 +6,9 @@ import { PublicCatalogService, PublicProduct, PublicProductOrdering } from '../c
 import { apiError } from '../core/data/api-errors';
 import { displayProductName } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
+import { ProductPhoto } from '../components/product-photo';
 import { CsvExport } from '../core/data/csv-export';
-@Component({selector: 'app-public-catalog', imports: [FormsModule], template: `
+@Component({selector: 'app-public-catalog', imports: [FormsModule, ProductPhoto], template: `
   <div class="heading"><div><h1>{{ text('Products') }}</h1><p class="subtitle">{{ text('Explore the Jedel.Group product catalog.') }}</p></div>
   </div>
   <p class="hint">{{ text('Product names and categories are public. Purchasing prices, inventory and supplier contacts remain private.') }}</p>
@@ -39,7 +40,12 @@ import { CsvExport } from '../core/data/csv-export';
     <p role="status">{{ text('{count} product(s) found.', {count: count()}) }}</p>
     <div class="cards" [attr.aria-label]="text('Public product catalog')">
       @for(product of products(); track product.product_id) {
-        <article class="panel catalog-card"><p class="eyebrow">{{ product.category || text('Uncategorized') }}</p><h2>{{displayName(product.product_name)}}</h2><dl><div><dt>{{ text('Product ID') }}</dt><dd>#{{product.product_id}}</dd></div></dl></article>
+        <article class="panel catalog-card">
+          <app-product-photo [name]="product.product_name" />
+          <p class="eyebrow">{{ product.category || text('Uncategorized') }}</p>
+          <h2>{{ displayName(product.product_name) }}</h2>
+          <dl><div><dt>{{ text('Product ID') }}</dt><dd>#{{ product.product_id }}</dd></div></dl>
+        </article>
       } @empty {<p class="panel empty-state">{{ text('No products match your search.') }}</p>}
     </div>
     <div class="actions catalog-pagination" [attr.aria-label]="text('Catalog pages')">
@@ -47,6 +53,9 @@ import { CsvExport } from '../core/data/csv-export';
       <span>{{ text('Page {page}', {page: page()}) }}</span>
       <button class="secondary" [disabled]="!next()" (click)="changePage(1)">{{ text('Next') }}</button>
     </div>
+    @if (products().length) {
+      <p class="hint"><a href="catalog-photos/credits.html">{{ text('Photo credits') }}</a></p>
+    }
   }
 `})
 export class PublicCatalogPage {
