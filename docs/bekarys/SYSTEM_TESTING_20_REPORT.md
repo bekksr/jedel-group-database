@@ -352,9 +352,16 @@ docker compose ps
 
 **Expected result:** Only the narrowly delegated account activation operation is permitted for eligible targets. Role assignment and privilege escalation are denied.
 
-**Evidence classification:** The policy is documented in the RBAC report, but no direct execution output for this exact scenario is present in the current evidence set.
+**Evidence classification:** Executed manually in the current Docker environment by Yerbolat (backend running as the restricted database user 'erp_app') using a disposable Security Administrator account with Staff and Superuser not set.
 
-**Result:** NOT RUN — current evidence.
+**Observed evidence:**
+- 'GET /api/suppliers/', '/api/products/', '/api/orders/', '/api/dashboard/' returned 403.
+- 'GET /api/security/accounts/' returned 200; the list contained only ordinary accounts (A1User, A1Employee).
+- 'PATCH' with 'is_staff', 'is_superuser', 'groups' and 'role' returned 400 ('Supply only a boolean is_active.'); the target account remained unchanged in the database.
+- 'PATCH' of 'is_active' on a System Administrator, a Purchasing Manager, a superuser and the caller's own account returned 403 ('This account requires trusted superuser administration.'); all accounts remained active.
+- Deactivating and reactivating an ordinary account returned 200 and 200.
+
+**Result:** PASS — Current run.
 
 ### SYS-19 — Frontend capability handling
 
@@ -411,13 +418,13 @@ These numbers are quoted as previously recorded project evidence. They are not c
 
 ### 8.1 Backend dependency build failure
 
-**Observed issue:** The first Docker build failed while compiling `psycopg2`. The compiler output reported that `assert.h` could not be found.
+**Observed issue:** The first Docker build failed while compiling 'psycopg2'. The compiler output reported that 'assert.h' could not be found.
 
 **Cause indicated by build output:** The build image did not contain the complete required C development toolchain/headers.
 
-**Resolution recorded:** The backend Dockerfile was changed to install `build-essential` and `libpq-dev`.
+**Resolution recorded:** The backend Dockerfile was changed to install 'build-essential' and 'libpq-dev'.
 
-**Retest:** A subsequent `docker compose up --build` completed successfully and built both backend and frontend images.
+**Retest:** A subsequent 'docker compose up --build' completed successfully and built both backend and frontend images.
 
 **Status:** Resolved for the recorded local build.
 
@@ -434,7 +441,7 @@ These numbers are quoted as previously recorded project evidence. They are not c
 ## 9. Test Limitations
 
 - A healthy container does not prove every API route works.
-- An HTTP 200 response from `/` does not prove every Angular page or form works.
+- An HTTP 200 response from '/' does not prove every Angular page or form works.
 - A backend health response does not prove every business transaction works.
 - A role group being initialized does not prove a particular user has been assigned to it.
 - Historical test results must not be represented as newly executed tests.
@@ -447,26 +454,26 @@ The current Docker evidence supports a successful local build and service-startu
 
 Earlier project verification documents also record successful backend, browser, RBAC and Angular test runs. Those results provide additional project evidence but belong to a previous verification run.
 
-For a fully current acceptance sign-off, SYS-18 and SYS-20 should be executed in the current Docker environment, and the evidence should be attached to the repository. The report deliberately keeps those scenarios marked NOT RUN until their results are available.
+For a fully current acceptance sign-off, SYS-20 should still be executed in the current Docker environment, and its evidence should be attached to the repository. SYS-18 was executed and passed.
 
 ## 11. Recommended Evidence to Commit
 
 The following evidence can be stored alongside this report, after checking that it contains no credentials or private data:
 
-- Sanitized output of `docker compose ps`.
-- Sanitized output of `curl -i http://localhost:8000/health/`.
-- Sanitized output of `curl -I http://localhost:4200/`.
+- Sanitized output of 'docker compose ps'.
+- Sanitized output of 'curl -i http://localhost:8000/health/'.
+- Sanitized output of 'curl -I http://localhost:4200/'.
 - Relevant backend startup log lines showing role initialization and isolated schema readiness.
 - Test runner output for the current backend suite.
 - Test runner output for current frontend unit tests.
 - Screenshots of role-specific UI behavior using disposable test accounts.
 - Screenshots or API responses demonstrating denied requests for unauthorized roles.
 
-Do not commit `.env`, passwords, API keys, database dumps containing real business data, session cookies or private runtime artifacts.
+Do not commit '.env', passwords, API keys, database dumps containing real business data, session cookies or private runtime artifacts.
 
 ## 12. Reproduction Commands
 
-```bash
+'''bash
 # Build and start the local system
 docker compose up --build
 
