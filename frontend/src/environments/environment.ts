@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
   apiBaseUrl: "/api",
-  enableDemoMode: true,
+  enableDemoMode: false,
 } as const;

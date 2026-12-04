@@ -6,6 +6,7 @@ import { Notifications } from "./core/data/notifications.service";
 import { Component, inject, signal } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { UiLanguage } from './core/ui-language';
+import { DailyGames } from './components/daily-games';
 @Component({
   selector: "app-root",
   styles: [`
@@ -19,7 +20,7 @@ import { UiLanguage } from './core/ui-language';
     .profile-dropdown a,.profile-dropdown button{display:block;width:100%;text-align:left;padding:9px 12px;font:inherit;font-size:14px;text-decoration:none;color:var(--text);border:0;border-radius:6px;background:transparent}.profile-dropdown a:hover,.profile-dropdown button:hover{background:var(--tint);color:var(--accent)}
     @media (max-width: 540px) { .profile-dropdown{inset-inline:0 auto} }
   `],
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, DailyGames],
   template: `
     <a class="skip" href="#content">{{ text('Skip to content') }}</a>
     <header class="site-header">
@@ -58,6 +59,7 @@ import { UiLanguage } from './core/ui-language';
                 @if (user.can_administer) {
                   <a href="http://127.0.0.1:8000/admin/">{{ text('Administration') }}</a>
                 }
+                <app-daily-games />
                 <button type="button" [disabled]="loggingOut()" (click)="logout()">{{ text(loggingOut() ? 'Logging out...' : 'Log out') }}</button>
               </div>
             </details>

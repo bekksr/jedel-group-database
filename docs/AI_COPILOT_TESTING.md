@@ -151,7 +151,7 @@ For **Check an existing order**, copy an allowed existing ID from your protected
 
 ### 5. Optional Groq chat: configuration only until separate request approval
 
-The only cloud provider is Groq, using the installed OpenAI-compatible Python SDK 3.49.0 with its base URL fixed to `https://api.groq.com/openai/v1`. The reviewed model is `openai/gpt-oss-20b`. No OpenAI API key or fallback is used. Unsupported Responses fields (including `store` and `previous_response_id`) are omitted. Each question is independent; private tool results and prior conversation are never sent to Groq.
+The only cloud provider is Groq, using the installed OpenAI-compatible Python SDK 3.49.0 with its base URL fixed to `https://api.groq.com/openai/v1`. The reviewed model is `openai/gpt-oss-20b`. No OpenAI API key or fallback is used. Unsupported Responses fields (including `store` and `previous_response_id`) are omitted. Consented general chat history may be sent for follow-up questions; private tool results are never sent to Groq.
 
 Edit **backend/.env locally in your editor**. Preserve all existing database/Django entries. Add these entries; replace placeholders privately, never in chat, screenshots, Git or PowerShell history:
 
@@ -161,9 +161,10 @@ AI_PROVIDER=groq
 GROQ_API_KEY=YOUR_PRIVATE_PROJECT_KEY
 AI_MODEL=openai/gpt-oss-20b
 AI_TIMEOUT_SECONDS=15
-AI_MAX_OUTPUT_TOKENS=512
-AI_DAILY_CALL_LIMIT=100
-AI_USER_DAILY_CALL_LIMIT=20
+AI_MAX_OUTPUT_TOKENS=2048
+AI_DAILY_CALL_LIMIT=500
+AI_USER_DAILY_CALL_LIMIT=60
+AI_CHAT_REQUESTS_PER_MINUTE=10
 ```
 
 The key placeholder is not a working credential. Keep your Groq account on Free Tier; do not enable billing. Application limits cannot verify your provider billing tier. See [Groq model documentation](https://console.groq.com/docs/model/openai/gpt-oss-20b). This task has not edited your real `.env` or enabled the provider.

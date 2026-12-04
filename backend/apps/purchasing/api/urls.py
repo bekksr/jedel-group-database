@@ -4,6 +4,7 @@ from .views import HealthView, SupplierViewSet, ProductViewSet, OrderViewSet, Da
 
 from .catalog import PublicProductViewSet, PublicCategoryView, PublicSupplierViewSet, PublicOrderViewSet
 from ..copilot import views as copilot
+from apps.rewards.views import DailyGamesView
 
 app_name = 'purchasing'
 router = DefaultRouter()
@@ -22,6 +23,7 @@ urlpatterns = [
     path('ai/orders/status/', copilot.OrderStatusView.as_view(), name='ai-order-status'),
     path('ai/suppliers/', copilot.SuppliersView.as_view(), name='ai-suppliers'),
     path('ai/chat/', copilot.ChatView.as_view(), name='ai-chat'),
+    path('rewards/daily-games/', DailyGamesView.as_view(), name='daily-games'),
     path('catalog/categories/', PublicCategoryView.as_view(), name='public-categories'),
     path('access/', AccessView.as_view(), name='access'),
     path('health/', HealthView.as_view(), name='health'),

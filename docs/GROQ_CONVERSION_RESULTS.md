@@ -38,7 +38,7 @@ approve, deliver, cancel or delete orders, edit stock, or execute SQL.
   the bounded UI transcript is display-only. Ask independent questions.
 - One inference attempt, at most one function, no tool-result follow-up, no
   recursive loop, no retries, no built-in browsing/code/MCP tools.
-- Default 1000 input characters, 512 output tokens, 15-second timeout,
+- Default 2000 input characters, 2048 output tokens, 15-second timeout,
   5 chat requests/minute/user, and rolling 24-hour 100 global/20 user attempt
   budgets. Attempts include failures. Settings are bounded and configurable.
 - HTTP 429 has a retry-later message; credential failures/outages/timeouts are

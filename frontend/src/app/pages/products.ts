@@ -8,6 +8,7 @@ import { Store } from "../store";
 import { catalogNamePrefix, demoProductDescription, displayCatalogName, isDemoProduct, legacyProductDescription } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
 import { ProductPhoto } from '../components/product-photo';
+import { CsvExport } from '../core/data/csv-export';
 
 type ProductOrdering = '' | 'product_name' | '-product_name' | 'unit_price' | '-unit_price';
 type StockFilter = '' | 'in' | 'out';
@@ -78,6 +79,7 @@ type StockFilter = '' | 'in' | 'out';
           </select>
         </label>
         <p class="result-count" role="status">{{ text('{count} of {total} products', {count: filtered().length, total: data.products().length}) }}</p>
+        <button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>
       </div>
 
       @if (hasSampleProducts()) {
@@ -182,6 +184,8 @@ export class ProductsPage {
   }
 
   readonly data = inject(Store);
+  private readonly csv = inject(CsvExport);
+  downloadCsv() { this.csv.download('jedel-products.csv', ['Product ID', 'Product', 'Category', 'Unit price KZT', 'Stock units'], this.filtered().map(p => [p.product_id, this.displayName(p.product_name), p.category, p.unit_price, p.stock_quantity])); }
   readonly query = signal("");
   readonly category = signal("");
   readonly stock = signal<StockFilter>('');
