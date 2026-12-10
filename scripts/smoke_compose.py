@@ -78,7 +78,7 @@ print('Disposable administrator bootstrap verified; credential not displayed.')
         'read': True, 'manage_catalog': True, 'create_orders': True,
         'transition_orders': False, 'delete_records': False,
     }
-    catalog_path = Path(__file__).resolve().parents[1] / 'database' / 'shared_catalog.json'
+    catalog_path = Path(__file__).resolve().parents[1] / 'seed' / 'shared_catalog.json'
     shared_catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
     expected_counts = f"{len(shared_catalog['products'])}|{len(shared_catalog['suppliers'])}|0|0"
     catalog = request('/api/catalog/products/')

@@ -28,7 +28,7 @@ test('disposable Compose browser workflow', async ({ page }) => {
   await expect(page.locator('.account-summary')).toContainText('Compose Browser User');
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/products');
-  const sharedCatalog = JSON.parse(readFileSync(resolve('..', 'database', 'shared_catalog.json'), 'utf8')) as {
+  const sharedCatalog = JSON.parse(readFileSync(resolve('..', 'seed', 'shared_catalog.json'), 'utf8')) as {
     products: {product_name: string}[];
   };
   const cards = page.locator('article.catalog-card');

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 test('actual shared catalog displays every committed product', async ({ page }) => {
   test.skip(process.env['JEDEL_E2E_SHARED_CATALOG'] !== '1', 'Run with the isolated shared-catalog fixture');
-  const fixture = JSON.parse(readFileSync(resolve(process.cwd(), '../database/shared_catalog.json'), 'utf8')) as {products: {product_name: string}[]};
+  const fixture = JSON.parse(readFileSync(resolve(process.cwd(), '../seed/shared_catalog.json'), 'utf8')) as {products: {product_name: string}[]};
   await page.goto('/auth');
   await page.getByLabel('Email address or username', {exact: true}).fill('browser-manager');
   await page.getByLabel('Password', {exact: true}).fill(process.env['JEDEL_E2E_PASSWORD']!);

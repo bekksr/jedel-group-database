@@ -35,7 +35,7 @@ class BrowserWorkflowTests(StaticLiveServerTestCase):
         manager = User.objects.create_user('browser-manager', password=password)
         manager.groups.add(Group.objects.get(name='Purchasing Manager'))
         if os.getenv('JEDEL_E2E_SHARED_CATALOG') == '1':
-            catalog_path = Path(settings.BASE_DIR).parent / 'database' / 'shared_catalog.json'
+            catalog_path = Path(settings.BASE_DIR).parent / 'seed' / 'shared_catalog.json'
             fixture = json.loads(catalog_path.read_text(encoding='utf-8'))
             for product in fixture['products']:
                 Product.objects.create(product_name=product['product_name'], category=product.get('category'),

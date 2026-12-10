@@ -48,7 +48,7 @@ class Command(BaseCommand):
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [74832912])
             cursor.execute("LOCK TABLE products, suppliers IN SHARE ROW EXCLUSIVE MODE")
 
-        fixture_path = settings.BASE_DIR.parent / "database" / "shared_catalog.json"
+        fixture_path = settings.BASE_DIR.parent / "seed" / "shared_catalog.json"
         try:
             fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
             products = fixture["products"]

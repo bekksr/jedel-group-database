@@ -25,7 +25,7 @@ finally:
 env = os.environ.copy()
 env.update(DB_NAME='jedel_dev', JEDEL_ISOLATED_DEVELOPMENT='1')
 backend = Path(__file__).resolve().parents[1]
-catalog_path = backend.parent / 'database' / 'shared_catalog.json'
+catalog_path = backend.parent / 'seed' / 'shared_catalog.json'
 catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
 expected_products = catalog['products']
 expected_suppliers = catalog['suppliers']

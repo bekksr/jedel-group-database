@@ -15,16 +15,15 @@ An educational ERP project that brings suppliers, products, purchasing and inven
 
 ## 🎯 Aim
 
-Jedel.Group helps purchasing teams manage their everyday work from a shared, structured system. It connects the purchasing process to inventory and reporting while keeping access appropriate to each user's role.
+Build and demonstrate an ERP prototype that supports at least five procurement functions, a complete purchase-order-to-stock workflow across its four business tables, and core UI flows in English, Russian and Kazakh, with actions restricted by user roles.
 
 ## 🛠️ Project Objectives
 
-- Organize supplier and product information in one place.
-- Support purchase orders from creation through approval, delivery or cancellation.
-- Keep inventory accurate when orders are delivered.
-- Protect business information with authentication and role-based access.
-- Provide useful dashboards and grounded assistance for purchasing decisions.
-- Make the educational project reproducible across the team.
+- Store and search supplier and product records in PostgreSQL.
+- Authenticate users and enforce role-based access on protected data and actions.
+- Support purchase-order creation, amendment, approval, cancellation and delivery.
+- Update product stock atomically when an authorized user delivers an order.
+- Verify the core workflows in English, Russian and Kazakh and provide repeatable setup for the team.
 
 ## ✨ Functionalities
 
@@ -122,7 +121,7 @@ Required variables: `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TL
 
 ## 🗄️ Database
 
-PostgreSQL stores the four main business tables: **products**, **suppliers**, **purchase orders** and **purchase order items**. A first-time setup for an explicitly isolated development database initializes the schema and synchronizes the shared catalog from [`database/shared_catalog.json`](database/shared_catalog.json): **55 products and three suppliers**. Each startup checks for missing or changed shared catalog fields, adds or updates those rows, preserves existing stock quantities, and leaves local products and all purchase orders/items intact. Conflicting rows are reported and preserved. Git transfers the versioned catalog and setup code; it does not transfer a running database. Existing populated databases outside the isolated `jedel_dev` setup are never changed automatically. See the [database setup guide](docs/DEVELOPMENT.md#native-database-explicitly-isolated) before synchronizing data.
+PostgreSQL stores the four main business tables: **products**, **suppliers**, **purchase orders** and **purchase order items**. A first-time setup for an explicitly isolated development database initializes the schema and synchronizes the shared catalog from [`seed/shared_catalog.json`](seed/shared_catalog.json): **55 products and three suppliers**. Each startup checks for missing or changed shared catalog fields, adds or updates those rows, preserves existing stock quantities, and leaves local products and all purchase orders/items intact. Conflicting rows are reported and preserved. Git transfers the versioned catalog and setup code; it does not transfer a running database. Existing populated databases outside the isolated `jedel_dev` setup are never changed automatically. See the [database setup guide](docs/DEVELOPMENT.md#native-database-explicitly-isolated) before synchronizing data.
 
 Git transfers the versioned catalog and setup code; it does not transfer or replace a running database. The automatic sync is limited to explicitly isolated `jedel_dev` databases. See the [database setup guide](docs/DEVELOPMENT.md#shared-catalog-updates) before changing its source data.
 
@@ -158,7 +157,7 @@ Groq-powered conversation requires a privately configured API key. Keep it in lo
 
 ### Repository layout for the course submission
 
-Application source is organized as `backend/` (Django API) and `frontend/` (Angular client), rather than a combined `src/` directory. The versioned catalog seed is [`database/shared_catalog.json`](database/shared_catalog.json); isolated development setup synchronizes it without replacing local business records. Environment templates are `.env.example` and `backend/.env.example`; `.gitignore` excludes private `.env` files and generated artifacts. The use-case diagram is [`docs/uml/jedel_group_use_case.svg`](docs/uml/jedel_group_use_case.svg), and the ER diagram is [`docs/uml/entity_relationship_diagram.png`](docs/uml/entity_relationship_diagram.png).
+Application source is organized as `backend/` (Django API) and `frontend/` (Angular client), kept separate because they have different runtimes, dependencies and container build contexts. [`src/README.md`](src/README.md) maps the source layout for the course submission. The versioned catalog seed is [`seed/shared_catalog.json`](seed/shared_catalog.json); isolated development setup synchronizes it without replacing local business records. Environment templates are `.env.example` and `backend/.env.example`; `.gitignore` excludes private `.env` files and generated artifacts. The [project overview](docs/PROJECT_OVERVIEW.md), [competitor analysis and SWOT](docs/COMPETITORS_AND_SWOT.md) and [final exam demo plan](docs/FINAL_EXAM_PREPARATION.md) organize the submission evidence. The use-case diagram is [`docs/uml/jedel_group_use_case.svg`](docs/uml/jedel_group_use_case.svg), and the ER diagram is [`docs/uml/entity_relationship_diagram.png`](docs/uml/entity_relationship_diagram.png).
 
 ### Roles, public catalog and shared AI limits
 
