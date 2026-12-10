@@ -25,4 +25,6 @@ class ReadOrWriteAccess(BasePermission):
         if action in {'create', 'update', 'partial_update'}:
             key = 'create_orders' if getattr(view, 'basename', '') == 'order' else 'manage_catalog'
             return bool(capabilities.get(key))
+        if action == 'upload_photo':
+            return bool(capabilities.get('manage_catalog'))
         return False

@@ -1,7 +1,7 @@
 """Safe catalog administration; inventory and order transitions use business services."""
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from rest_framework.exceptions import ValidationError as ApiValidationError
 from .models import Supplier, Product, PurchaseOrder, PurchaseOrderItem
@@ -62,6 +62,31 @@ class CatalogAdmin(BusinessReadOnly):
         return trusted(request)
     def has_change_permission(self, request, obj=None):
         return trusted(request)
+    def has_delete_permission(self, request, obj=None):
+        if not trusted(request):
+            return False
+        if obj is None:
+            return True
+        if isinstance(obj, Product):
+            return obj.stock_quantity == 0 and not PurchaseOrderItem.objects.filter(product_id=obj.pk).exists()
+        if isinstance(obj, Supplier):
+            return not PurchaseOrder.objects.filter(supplier_id=obj.pk).exists()
+        return False
+    def delete_model(self, request, obj):
+        if not self.has_delete_permission(request, obj):
+            raise PermissionDenied('This catalog record is still in use or your role cannot delete it.')
+        from django.core.files.storage import default_storage
+        from .api.product_photos import photo_storage_name
+        photo_name = photo_storage_name(obj.pk) if isinstance(obj, Product) else None
+        obj.delete()
+        if photo_name and default_storage.exists(photo_name):
+            default_storage.delete(photo_name)
+    def delete_queryset(self, request, queryset):
+        for obj in queryset.iterator():
+            if self.has_delete_permission(request, obj):
+                self.delete_model(request, obj)
+            else:
+                self.message_user(request, f'{obj} was not deleted because it is referenced or has stock.', messages.WARNING)
     def save_model(self, request, obj, form, change):
         with transaction.atomic():
             # Save serializer-approved fields only. Never save a stale stock value.

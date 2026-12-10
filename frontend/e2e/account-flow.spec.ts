@@ -64,7 +64,7 @@ test('registration activates User, logs in automatically, persists and preserves
   await expect(page.getByRole('heading', {name: 'Public catalog office', exact: true})).toHaveCount(0);
   const safeCatalog = await page.request.get('/api/catalog/products/');
   const safeRows = (await safeCatalog.json()).results;
-  for (const row of safeRows) expect(Object.keys(row).sort()).toEqual(['category','product_id','product_name']);
+  for (const row of safeRows) expect(Object.keys(row).sort()).toEqual(['category','photo_url','product_id','product_name']);
   await page.goto('/products/new');
   await expect(page).toHaveURL(/auth\?mode=login&returnTo=/);
   await page.goto('/login');

@@ -23,9 +23,11 @@ htmlcov/
 .coverage
 *.egg-info/
 staticfiles/
+backend/media/
 
 # Local development process logs; never credentials
 backend/.runtime/
+**/.codex-test-tmp/
 
 # Private local backups and credentials (the reviewed team SQL dump is retained)
 database/backups/

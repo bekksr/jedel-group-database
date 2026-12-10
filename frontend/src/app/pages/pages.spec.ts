@@ -141,6 +141,43 @@ describe("Pages", () => {
     await page.save();
     expect(save).toHaveBeenCalledWith(expect.objectContaining({product_name: '[DEMO] Notebook Air 13'}), 91);
   });
+  it('opens product edit details in view, offers category choices and saves a custom category', async () => {
+    const fixture = TestBed.createComponent(ProductsPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const save = vi.spyOn(page.data, 'saveProduct').mockResolvedValue(undefined);
+    const product = page.data.products()[0]!;
+    page.edit(product);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.catalog-form')).toBeTruthy();
+    expect(document.activeElement?.getAttribute('name')).toBe('product_name');
+    expect(fixture.nativeElement.querySelector('select[name="category"] option[value="__custom__"]')).toBeTruthy();
+    page.setCategoryChoice('__custom__');
+    page.setCustomCategory('Demo category');
+    page.draft.product_name = 'Updated sample';
+    await page.save();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({category: 'Demo category', product_name: expect.any(String)}), product.product_id);
+  });
+  it('offers an image upload to catalog managers and uploads after product save', async () => {
+    const fixture = TestBed.createComponent(ProductsPage);
+    const page = fixture.componentInstance;
+    Object.defineProperty(page.data, 'mode', {configurable: true, value: 'api'});
+    Object.defineProperty(page.data, 'permissions', {configurable: true, value: signal({manageCatalog: true, createOrders: true, transitionOrders: false, deleteRecords: false})});
+    const save = vi.spyOn(page.data, 'saveProduct').mockResolvedValue(321);
+    const upload = vi.spyOn(page.data, 'uploadProductPhoto').mockResolvedValue();
+    fixture.detectChanges();
+    page.edit(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type="file"][name="photo"]')).toBeTruthy();
+    page.draft.product_name = 'Keyboard';
+    page.selectedPhoto.set(new File(['image bytes'], 'keyboard.png', {type: 'image/png'}));
+    await page.save();
+    expect(save).toHaveBeenCalledOnce();
+    expect(upload).toHaveBeenCalledWith(321, expect.objectContaining({name: 'keyboard.png'}));
+    expect(page.formOpen()).toBe(false);
+  });
   it("finds suppliers by contact details", () => {
     const p = TestBed.createComponent(SuppliersPage).componentInstance;
     p.query.set(" GLOBAL@EXAMPLE.COM ");

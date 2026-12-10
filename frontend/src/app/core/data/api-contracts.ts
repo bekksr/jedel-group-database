@@ -16,6 +16,7 @@ export interface ApiProduct {
   product_id: number;
   product_name: string;
   category: string | null;
+  photo_url?: string | null;
   unit_price: string;
   stock_quantity: number;
 }

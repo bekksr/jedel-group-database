@@ -27,6 +27,12 @@ import { catalogPhoto } from '../core/data/catalog-photos';
 })
 export class ProductPhoto {
   readonly name = input.required<string>();
-  protected readonly source = computed(() => catalogPhoto(this.name()));
+  readonly photoUrl = input<string | null | undefined>(undefined);
+  protected readonly source = computed(() => {
+    const uploaded = this.photoUrl();
+    if (uploaded && this.failedSource() !== uploaded) return uploaded;
+    const fallback = catalogPhoto(this.name());
+    return fallback && this.failedSource() !== fallback ? fallback : undefined;
+  });
   protected readonly failedSource = signal<string | undefined>(undefined);
 }

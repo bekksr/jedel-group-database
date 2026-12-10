@@ -15,6 +15,14 @@ type StockFilter = '' | 'in' | 'out';
 
 @Component({selector:"ng-component-products",
   imports: [WorkspaceStatus, DecimalPipe, FormsModule, RouterLink, ProductPhoto],
+  styles: [`
+    .catalog-form{width:min(100%,780px);padding:clamp(18px,3vw,30px);border:1px solid var(--line);box-shadow:0 16px 42px #14233d14;scroll-margin-top:24px}
+    .dialog-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#07142688;backdrop-filter:blur(3px)}.confirm-dialog{box-sizing:border-box;width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #07142655}.confirm-dialog h2{margin-top:0}.confirm-dialog .actions{justify-content:flex-end}.confirm-dialog .danger{border-color:#b42318;background:#b42318;color:#fff}
+    .form-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}.form-heading h2{margin:0}.form-heading p{margin:6px 0 0;color:var(--muted)}
+    .product-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}.product-form-grid label{display:grid;gap:7px;font-weight:650}.product-form-grid input,.product-form-grid select{width:100%;box-sizing:border-box}
+    .photo-drop{position:relative;display:grid;place-items:center;min-height:178px;padding:18px;border:1px dashed var(--line);border-radius:14px;background:var(--tint);text-align:center;cursor:pointer}.photo-drop:hover,.photo-drop:focus-within{border-color:var(--accent)}.photo-drop strong{display:block;margin-bottom:5px}.photo-drop small{color:var(--muted)}.photo-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.photo-preview{display:block;max-width:100%;max-height:200px;object-fit:contain;border-radius:10px;margin:0 auto 10px}.current-photo{display:block;width:min(100%,260px);margin:0 auto}.photo-field{grid-column:1/-1}.form-note{margin:18px 0;color:var(--muted)}
+    @media(max-width:640px){.product-form-grid{grid-template-columns:1fr}.photo-field{grid-column:auto}.form-heading{align-items:center}}
+  `],
   template: `
     <h1>{{ text('Products') }}</h1>
     <p class="subtitle">{{ text('Browse the catalog, check warehouse stock, and add items to a purchase order.') }}</p>
@@ -23,19 +31,48 @@ type StockFilter = '' | 'in' | 'out';
       <button class="catalog-create" [disabled]="busy() || data.loading()" (click)="edit()">{{ text('New product') }}</button>
       @if (formOpen()) {
         <form class="panel narrow catalog-form" (ngSubmit)="save()">
-          <h2>{{ text(editingId === undefined ? 'New product' : 'Edit product') }}</h2>
-          <label>{{ text('Product name') }}<input name="product_name" [(ngModel)]="draft.product_name" required maxlength="100"></label>
-          <label>{{ text('Category') }}<input name="category" [(ngModel)]="draft.category" maxlength="50"></label>
+          <div class="form-heading"><div><h2>{{ text(editingId === undefined ? 'New product' : 'Edit product') }}</h2><p>{{ text('Add product details and an optional photo.') }}</p></div></div>
+          <div class="product-form-grid">
+          <label>{{ text('Product name') }}<input name="product_name" [(ngModel)]="draft.product_name" required maxlength="100" autocomplete="off"></label>
+          <label>{{ text('Category') }}
+            <select name="category" [attr.aria-label]="text('Category')" [ngModel]="categoryChoice()" (ngModelChange)="setCategoryChoice($event)">
+              <option value="">{{ text('Choose a category') }}</option>
+              @for (name of categories(); track name) { <option [value]="name">{{ name }}</option> }
+              <option value="__custom__">{{ text('Add a new category...') }}</option>
+            </select>
+          </label>
+          @if (categoryChoice() === '__custom__') {
+            <label>{{ text('New category') }}<input name="custom_category" [(ngModel)]="customCategory" maxlength="50" required></label>
+          }
           <label>{{ text('Unit price') }}<input name="unit_price" type="number" [(ngModel)]="draft.unit_price" required min="0" max="99999999.99" step="0.01"></label>
+          @if (data.mode === 'api') {
+            <div class="photo-field">
+              @if (selectedPhoto(); as photo) { <img class="photo-preview" [src]="photoPreview()" [alt]="text('Selected product photo')"><p class="hint">{{ text('Selected: {name}', {name: photo.name}) }}</p> }
+              @else if (editingProduct(); as product) { <app-product-photo class="current-photo" [name]="product.product_name" [photoUrl]="product.photo_url" /> }
+              <label class="photo-drop" (dragover)="$event.preventDefault()" (drop)="dropPhoto($event)">
+                <span><strong>{{ text(selectedPhoto() ? 'Choose another photo' : 'Add a product photo') }}</strong><small>{{ text('JPEG, PNG or WebP · up to 5 MB') }}</small></span>
+                <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectPhoto($event)" [disabled]="busy()">
+              </label>
+            </div>
+          }
+          </div>
           <p>{{ text('Stock changes only through confirmed deliveries.') }}</p>
           <div class="actions">
-            <button [disabled]="busy() || data.loading()">{{ text('Save product') }}</button>
+            <button [disabled]="busy() || data.loading()">{{ text(savedProductId() ? 'Retry photo upload' : 'Save product') }}</button>
             <button type="button" class="secondary" [disabled]="busy()" (click)="formOpen.set(false)">{{ text('Cancel') }}</button>
           </div>
         </form>
       }
     }
     @if(error()) {<p class="error" role="alert">{{ text(error()) }}</p>}
+    @if (deleteTarget(); as item) {
+      <div class="dialog-backdrop"><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-product-title">
+        <h2 id="delete-product-title">{{ text('Delete product?') }}</h2>
+        <p>{{ text('Delete product {name}?', {name: displayName(item.product_name)}) }}</p>
+        <p class="hint">{{ text('Products with stock or order history cannot be deleted.') }}</p>
+        <div class="actions"><button type="button" class="secondary" [disabled]="busy()" (click)="deleteTarget.set(null)">{{ text('Cancel') }}</button><button type="button" class="danger" [disabled]="busy()" (click)="confirmRemove(item)">{{ text('Delete') }}</button></div>
+      </section></div>
+    }
 
     @if (data.loading()) {
       <p class="panel" role="status">{{ text('Loading products...') }}</p>
@@ -88,7 +125,7 @@ type StockFilter = '' | 'in' | 'out';
       <div class="cards catalog-cards">
         @for (product of filtered(); track product.product_id) {
           <article class="panel catalog-card" [attr.data-demo]="isDemo(product.product_name) ? 'true' : null">
-            <app-product-photo [name]="product.product_name" />
+            <app-product-photo [name]="product.product_name" [photoUrl]="product.photo_url" />
             <p class="category">{{ product.category || text('Uncategorized') }}</p>
             <h2>{{ displayName(product.product_name) }}</h2>
             <div class="actions">@if(data.permissions().manageCatalog) {<button type="button" class="secondary" [disabled]="busy() || data.loading()" (click)="edit(product)">{{ text('Edit') }}</button>}@if(data.permissions().deleteRecords) {<button type="button" class="secondary" [disabled]="busy() || data.loading()" (click)="remove(product)">{{ text('Delete') }}</button>}</div>
@@ -161,26 +198,83 @@ export class ProductsPage {
     });
   }
   readonly busy = signal(false); readonly error = signal(''); readonly formOpen = signal(false);
+  readonly selectedPhoto = signal<File | null>(null);
+  readonly savedProductId = signal<number | null>(null);
+  readonly deleteTarget = signal<Product | null>(null);
+  readonly photoPreview = signal('');
+  readonly categoryChoice = signal('');
+  customCategory = '';
+  readonly editingProduct = computed(() => this.data.products().find(product => product.product_id === this.editingId));
   editingId?: number;
   private editingPrefix = '';
   draft = {product_name: '', category: '', unit_price: 0};
   edit(p?: Product) {
     if (this.busy() || !this.data.permissions().manageCatalog) return;
     this.editingId = p?.product_id;
+    this.setSelectedPhoto(null); this.savedProductId.set(null);
+    this.categoryChoice.set(p?.category ?? ''); this.customCategory = '';
     this.editingPrefix = catalogNamePrefix(p?.product_name ?? '');
     this.draft = p ? {product_name: this.displayName(p.product_name), category: p.category, unit_price: p.unit_price} : {product_name: '', category: '', unit_price: 0};
     this.error.set(''); this.formOpen.set(true);
+    setTimeout(() => {
+      const form = document.querySelector<HTMLFormElement>('.catalog-form');
+      form?.scrollIntoView?.({behavior: 'smooth', block: 'center'});
+      form?.querySelector<HTMLInputElement>('[name="product_name"]')?.focus();
+    }, 0);
+  }
+  setCategoryChoice(value: string) {
+    this.categoryChoice.set(value);
+    if (value !== '__custom__') this.draft = {...this.draft, category: value};
+    else this.draft = {...this.draft, category: this.customCategory};
   }
   async save() {
     if (this.busy() || this.data.loading()) return;
     this.busy.set(true); this.error.set('');
-    try { await this.data.saveProduct({...this.draft, product_name: this.editingPrefix + this.draft.product_name}, this.editingId); this.formOpen.set(false); }
+    try {
+      const productId = await this.data.saveProduct({...this.draft, category: this.categoryChoice() === '__custom__' ? this.customCategory : this.categoryChoice(), product_name: this.editingPrefix + this.draft.product_name}, this.savedProductId() ?? this.editingId) as number | undefined;
+      if (productId !== undefined) this.editingId = productId;
+      const photo = this.selectedPhoto();
+      if (photo && productId !== undefined && this.data.mode === 'api') {
+        this.savedProductId.set(productId);
+        if (!this.data.uploadProductPhoto) throw new Error('Photo upload is not available. Refresh the page and try again.');
+        await this.data.uploadProductPhoto(productId, photo);
+      }
+      this.formOpen.set(false); this.setSelectedPhoto(null); this.savedProductId.set(null);
+    }
     catch(e) { this.error.set((e as Error).message); } finally { this.busy.set(false); }
   }
+  selectPhoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.choosePhoto(input.files?.[0] ?? null, input);
+  }
+  dropPhoto(event: DragEvent) {
+    event.preventDefault();
+    this.choosePhoto(event.dataTransfer?.files?.[0] ?? null);
+  }
+  private choosePhoto(file: File | null, input?: HTMLInputElement) {
+    this.error.set(''); this.savedProductId.set(null);
+    if (file && file.size > 5 * 1024 * 1024) { this.error.set('Image must be 5 MB or smaller.'); if (input) input.value = ''; return; }
+    if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { this.error.set('Choose a JPEG, PNG, or WebP image.'); if (input) input.value = ''; return; }
+    this.setSelectedPhoto(file);
+  }
+  private setSelectedPhoto(file: File | null) {
+    const previous = this.photoPreview();
+    if (previous) URL.revokeObjectURL(previous);
+    this.selectedPhoto.set(file);
+    this.photoPreview.set(file ? URL.createObjectURL(file) : '');
+  }
+  setCustomCategory(value: string) {
+    this.customCategory = value;
+    this.draft = {...this.draft, category: value};
+  }
   async remove(p: Product) {
-    if (this.busy() || !confirm(this.text('Delete product {name}?', {name: this.displayName(p.product_name)}))) return;
+    if (this.busy()) return;
+    this.deleteTarget.set(p);
+  }
+  async confirmRemove(p: Product) {
+    if (this.busy()) return;
     this.busy.set(true); this.error.set('');
-    try { await this.data.deleteProduct(p.product_id); } catch(e) { this.error.set((e as Error).message); } finally { this.busy.set(false); }
+    try { await this.data.deleteProduct(p.product_id); this.deleteTarget.set(null); } catch(e) { this.error.set((e as Error).message); } finally { this.busy.set(false); }
   }
 
   readonly data = inject(Store);

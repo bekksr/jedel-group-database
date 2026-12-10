@@ -9,7 +9,7 @@ from .models import Product
 from .services import create_order
 from .tests import FixtureMixin
 
-PUBLIC_FIELDS = {'product_id', 'product_name', 'category'}
+PUBLIC_FIELDS = {'product_id', 'product_name', 'category', 'photo_url'}
 
 class PublicCatalogTests(FixtureMixin, TestCase):
     def setUp(self):

@@ -108,11 +108,16 @@ export class WorkspaceDataService implements ErpData {
   saveProduct(
     value: Omit<Product, "product_id" | "stock_quantity">,
     id?: number,
-  ): Promise<void> {
+  ): Promise<void | number> {
+    if (this.mode === 'api') return this.api.saveProduct(value, id);
     return this.demoWrite(
-      () => this.active().saveProduct(value, id),
+      async () => { await this.active().saveProduct(value, id); },
       "Product saved",
     );
+  }
+  async uploadProductPhoto(id: number, photo: File): Promise<void> {
+    if (this.mode !== 'api') throw new Error('Product photos require the connected workspace.');
+    await this.api.uploadProductPhoto(id, photo);
   }
   async deleteProduct(id: number): Promise<void> {
     const current = this.active();

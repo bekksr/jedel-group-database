@@ -41,7 +41,7 @@ import { CsvExport } from '../core/data/csv-export';
     <div class="cards" [attr.aria-label]="text('Public product catalog')">
       @for(product of products(); track product.product_id) {
         <article class="panel catalog-card">
-          <app-product-photo [name]="product.product_name" />
+            <app-product-photo [name]="product.product_name" [photoUrl]="product.photo_url" />
           <p class="eyebrow">{{ product.category || text('Uncategorized') }}</p>
           <h2>{{ displayName(product.product_name) }}</h2>
           <dl><div><dt>{{ text('Product ID') }}</dt><dd>#{{ product.product_id }}</dd></div></dl>

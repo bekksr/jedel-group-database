@@ -17,6 +17,7 @@ export interface Product {
   product_id: number;
   product_name: string;
   category: string;
+  photo_url?: string | null;
   description?: string;
   unit_price: number;
   stock_quantity: number;
@@ -94,7 +95,8 @@ export interface ErpData {
   saveProduct(
     value: Omit<Product, "product_id" | "stock_quantity">,
     id?: number,
-  ): void | Promise<void>;
+  ): void | number | Promise<void | number>;
+  uploadProductPhoto?(id: number, photo: File): Promise<void>;
   createOrder(value: OrderDraft): number | Promise<number>;
   transitionOrder(id: number, status: OrderStatus): void | Promise<void>;
   setLowStockThreshold(value: number): void | Promise<void>;

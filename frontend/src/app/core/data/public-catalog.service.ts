@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Page } from './api-contracts';
-export interface PublicProduct {product_id: number; product_name: string; category: string | null;}
+export interface PublicProduct {product_id: number; product_name: string; category: string | null; photo_url?: string | null;}
 export type PublicProductOrdering = 'product_id' | '-product_id';
 @Injectable({providedIn: 'root'})
 export class PublicCatalogService {

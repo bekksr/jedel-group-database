@@ -24,6 +24,11 @@ from .auth_views import AccountThrottle
 class BrowserWorkflowTests(StaticLiveServerTestCase):
     def test_real_browser_workflow(self):
         assert_isolated(connection)
+        media = tempfile.TemporaryDirectory(prefix='jedel-browser-media-')
+        self.addCleanup(media.cleanup)
+        media_settings = override_settings(MEDIA_ROOT=media.name)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
         frontend = Path(settings.BASE_DIR).parent / 'frontend'
         node = shutil.which('node')
         if not node:
@@ -37,6 +42,9 @@ class BrowserWorkflowTests(StaticLiveServerTestCase):
         if os.getenv('JEDEL_E2E_SHARED_CATALOG') == '1':
             catalog_path = Path(settings.BASE_DIR).parent / 'seed' / 'shared_catalog.json'
             fixture = json.loads(catalog_path.read_text(encoding='utf-8'))
+            for row in fixture['suppliers']:
+                Supplier.objects.create(supplier_name=row['supplier_name'], email=row['email'],
+                    phone=row.get('phone'), address=row.get('address'))
             for product in fixture['products']:
                 Product.objects.create(product_name=product['product_name'], category=product.get('category'),
                     unit_price=product['unit_price'], stock_quantity=product['stock_quantity'])

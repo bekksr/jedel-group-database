@@ -4,6 +4,7 @@ from django.core.management import call_command, CommandError
 from django.contrib.auth.models import User, Group, Permission
 from django.contrib import admin
 from .accounts import capabilities, profile, ROLES
+from .models import Product
 
 class RoleProvisioningTests(TestCase):
     def test_dry_run_idempotence_and_preservation(self):
@@ -65,3 +66,24 @@ class RoleProvisioningTests(TestCase):
         self.assertFalse(model_admin.has_change_permission(request, root))
         self.assertFalse(model_admin.has_delete_permission(request, root))
         self.assertFalse(model_admin.get_queryset(request).filter(pk=root.pk).exists())
+
+    def test_catalog_admin_crud_permissions_are_role_limited_and_protect_live_records(self):
+        call_command('setup_roles', confirm=True, stdout=StringIO())
+        administrator = User.objects.create_user('catalog-admin', is_staff=True)
+        administrator.groups.add(Group.objects.get(name='System Administrator'))
+        request = RequestFactory().get('/admin/')
+        request.user = administrator
+        model_admin = admin.site._registry[Product]
+        product = Product.objects.create(product_name='Admin CRUD sample', category='Hardware', unit_price='5.00', stock_quantity=0)
+        self.assertTrue(model_admin.has_add_permission(request))
+        self.assertTrue(model_admin.has_change_permission(request, product))
+        self.assertTrue(model_admin.has_delete_permission(request, product))
+        product.stock_quantity = 1
+        self.assertFalse(model_admin.has_delete_permission(request, product))
+
+        buyer = User.objects.create_user('catalog-buyer', is_staff=True)
+        buyer.groups.add(Group.objects.get(name='Purchasing Employee'))
+        request.user = buyer
+        self.assertFalse(model_admin.has_add_permission(request))
+        self.assertFalse(model_admin.has_change_permission(request, product))
+        self.assertFalse(model_admin.has_delete_permission(request, product))

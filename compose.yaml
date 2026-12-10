@@ -76,6 +76,8 @@ services:
       redis:
         condition: service_healthy
     ports: ["127.0.0.1:${JEDEL_BACKEND_PORT:-8000}:8000"]
+    volumes:
+      - product_media:/app/backend/media
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
       interval: 5s
@@ -96,3 +98,4 @@ services:
       retries: 30
 volumes:
   postgres_data:
+  product_media:

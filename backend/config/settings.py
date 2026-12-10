@@ -107,7 +107,7 @@ if any(len(token) < 32 or any(char.isspace() for char in token) for token in con
     raise ImproperlyConfigured('API tokens must have at least 32 characters and no whitespace.')
 if len(configured_tokens) != len(set(configured_tokens)):
     raise ImproperlyConfigured('Each credential role must have a distinct API token.')
-DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 CORS_ALLOW_CREDENTIALS = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 if not DEBUG:
@@ -123,6 +123,10 @@ DATABASES['default']['TEST'] = {'NAME': os.getenv('TEST_DB_NAME', 'test_jedel_ap
 
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+
+# Product photos live in file storage, outside the four shared business tables.
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / 'media')).resolve()
+MEDIA_URL = '/media/'
 
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', 'http://localhost:4200,http://127.0.0.1:4200' if DEBUG else '')
 

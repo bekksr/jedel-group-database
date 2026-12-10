@@ -43,9 +43,15 @@ class SupplierSerializer(StrictInputMixin, serializers.ModelSerializer):
 
 class PublicProductSerializer(serializers.ModelSerializer):
     """Deliberate public allowlist: never reuse the purchasing serializer."""
+    photo_url = serializers.SerializerMethodField()
+
+    def get_photo_url(self, obj):
+        from .product_photos import photo_public_url
+        return photo_public_url(obj.pk)
+
     class Meta:
         model = Product
-        fields = ['product_id', 'product_name', 'category']
+        fields = ['product_id', 'product_name', 'category', 'photo_url']
         read_only_fields = fields
 
 
@@ -81,10 +87,15 @@ class ProductSerializer(StrictInputMixin, serializers.ModelSerializer):
     product_name = StrictTextField(max_length=100)
     category = StrictTextField(max_length=50, required=False, allow_null=True, allow_blank=True)
     unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.00'))
+    photo_url = serializers.SerializerMethodField()
+
+    def get_photo_url(self, obj):
+        from .product_photos import photo_public_url
+        return photo_public_url(obj.pk)
 
     class Meta:
         model = Product
-        fields = ['product_id', 'product_name', 'category', 'unit_price', 'stock_quantity']
+        fields = ['product_id', 'product_name', 'category', 'unit_price', 'stock_quantity', 'photo_url']
         read_only_fields = ['product_id', 'stock_quantity']
 
 

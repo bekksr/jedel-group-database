@@ -31,6 +31,7 @@ import {
 } from "./models";
 import { Notifications } from "./notifications.service";
 import { apiError } from "./api-errors";
+import { Auth } from "../../auth";
 
 interface Snapshot {
   suppliers: Supplier[];
@@ -111,6 +112,7 @@ const spending = (rows: ApiSpending[]): Spending[] =>
 
 @Injectable({ providedIn: "root" })
 export class ApiDataService implements ErpData {
+  private readonly auth = inject(Auth);
   readonly mode = "api" as const;
   private readonly http = inject(HttpClient);
   private readonly notices = inject(Notifications);
@@ -360,8 +362,8 @@ export class ApiDataService implements ErpData {
   async saveProduct(
     value: Omit<Product, "product_id" | "stock_quantity">,
     id?: number,
-  ): Promise<void> {
-    await this.write(
+  ): Promise<number> {
+    const saved = await this.write<ApiProduct>(
       id === undefined ? "POST" : "PATCH",
       id === undefined ? "products/" : `products/${id}/`,
       {
@@ -371,6 +373,26 @@ export class ApiDataService implements ErpData {
       },
       id === undefined ? "Product creation" : "Product update",
     );
+    return saved.product_id;
+  }
+  async uploadProductPhoto(id: number, photo: File): Promise<void> {
+    if (this.busy() || this.loading()) throw new Error("Wait for the current request to finish.");
+    if (!this.connected() || !this.permissions().manageCatalog) throw new Error("Your account cannot change the catalog.");
+    const form = new FormData();
+    form.append('photo', photo, photo.name);
+    this.busy.set(true);
+    try {
+      await this.auth.csrf();
+      await firstValueFrom(this.http.post(this.url(`catalog/products/${id}/photo/`), form).pipe(timeout(30000)));
+      try { await this.refresh(); } catch { this.notices.show('warning', 'Photo was saved, but refreshing failed. Refresh the workspace to see it.'); }
+      this.notices.show('success', 'Product photo uploaded.');
+    } catch (error) {
+      const message = apiError(error);
+      this.notices.show('error', message);
+      throw new Error(message);
+    } finally {
+      this.busy.set(false);
+    }
   }
   async deleteProduct(id: number): Promise<void> {
     await this.write("DELETE", `products/${id}/`, null, "Product deletion");
