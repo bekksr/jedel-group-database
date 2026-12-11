@@ -43,7 +43,7 @@ test('disposable Compose browser workflow', async ({ page }) => {
   await page.getByLabel('Search products', {exact: true}).fill('');
   await page.getByRole('button', {name: 'New product', exact: true}).click();
   await page.getByLabel('Product name', {exact: true}).fill('Compose browser product');
-  await page.getByLabel('Category', {exact: true}).last().selectOption('__custom__');
+  await page.locator('form.catalog-form').getByLabel('Category', {exact: true}).selectOption('__custom__');
   await page.getByLabel('New category', {exact: true}).fill('Compose');
   await page.getByLabel('Unit price', {exact: true}).fill('12.50');
   await page.locator('input[name="photo"]').setInputFiles({name:'compose-product.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGMUCVjAgA0wYRUdtBIAz5QBFMu9xk0AAAAASUVORK5CYII=','base64')});

@@ -74,7 +74,7 @@ test('session, catalog persistence, Pending amendment, delivery and forbidden wr
   await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('link', {name: 'Products', exact: true}).click();
   await page.getByRole('button', {name: 'New product', exact: true}).click();
   await page.getByLabel('Product name', {exact: true}).fill('Browser product');
-  await page.getByLabel('Category', {exact: true}).last().selectOption('__custom__');
+  await page.locator('form.catalog-form').getByLabel('Category', {exact: true}).selectOption('__custom__');
   await page.getByLabel('New category', {exact: true}).fill('Browser');
   await page.getByLabel('Unit price', {exact: true}).fill('12.50');
   await page.locator('input[name="photo"]').setInputFiles({name:'browser-product.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGMUCVjAgA0wYRUdtBIAz5QBFMu9xk0AAAAASUVORK5CYII=','base64')});
