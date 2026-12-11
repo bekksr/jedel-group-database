@@ -59,7 +59,7 @@ test('disposable Compose browser workflow', async ({ page }) => {
   await expect(composeProduct.getByRole('button', {name:'Delete', exact:true})).toHaveCount(0);
   await page.getByRole('button', {name:'New product', exact:true}).click();
   await page.getByLabel('Product name', {exact:true}).fill('Compose delete fixture');
-  await page.getByLabel('Category', {exact:true}).selectOption('Compose');
+  await page.locator('form.catalog-form').getByLabel('Category', {exact:true}).selectOption('Compose');
   await page.getByLabel('Unit price', {exact:true}).fill('1.00');
   await page.getByRole('button', {name:'Save product', exact:true}).click();
   const composeDisposable = page.locator('article.catalog-card').filter({has:page.getByRole('heading', {name:'Compose delete fixture', exact:true})});

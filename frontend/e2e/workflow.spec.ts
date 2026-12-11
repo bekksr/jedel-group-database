@@ -90,7 +90,7 @@ test('session, catalog persistence, Pending amendment, delivery and forbidden wr
   await expect(browserProduct.getByRole('button', {name:'Delete', exact:true})).toHaveCount(0);
   await page.getByRole('button', {name:'New product', exact:true}).click();
   await page.getByLabel('Product name', {exact:true}).fill('Browser delete fixture');
-  await page.getByLabel('Category', {exact:true}).selectOption('Browser');
+  await page.locator('form.catalog-form').getByLabel('Category', {exact:true}).selectOption('Browser');
   await page.getByLabel('Unit price', {exact:true}).fill('1.00');
   await page.getByRole('button', {name:'Save product', exact:true}).click();
   const disposableProduct = page.locator('.catalog-card').filter({hasText:'Browser delete fixture'});
