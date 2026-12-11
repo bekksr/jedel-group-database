@@ -5,7 +5,9 @@ from django.db.models import Count, Sum, F, DecimalField, ExpressionWrapper, Q
 from rest_framework.exceptions import PermissionDenied
 from ..accounts import capabilities
 from ..models import Product, Supplier, PurchaseOrder, PurchaseOrderItem
-from ..api.catalog import PUBLIC_FIELDS
+
+# Public-facing AI search still keeps pricing out of model context and results.
+COPILOT_PRODUCT_FIELDS = ('product_id', 'product_name', 'category')
 from .validation import SearchInput, InventoryInput, DraftInput, StatusInput
 
 
@@ -24,7 +26,7 @@ def search_products(user, **arguments):
     data = validated(SearchInput, arguments)
     # Keep this public projection identical to the reusable catalog API. Even
     # privileged chat never transmits purchasing prices or stock to a provider.
-    rows = Product.objects.only(*PUBLIC_FIELDS).order_by('product_id')
+    rows = Product.objects.only(*COPILOT_PRODUCT_FIELDS).order_by('product_id')
     if data['query']:
         if data['match'] == 'exact':
             rows = rows.filter(Q(product_name__iexact=data['query']) | Q(product_name__iexact='[DEMO] ' + data['query']) | Q(product_name__iexact='[JEDEL FICTIONAL] ' + data['query']))
@@ -32,7 +34,7 @@ def search_products(user, **arguments):
             rows = rows.filter(product_name__icontains=data['query'])
     if data['category']:
         rows = rows.filter(category__iexact=data['category'])
-    results = list(rows.values(*PUBLIC_FIELDS)[:21])
+    results = list(rows.values(*COPILOT_PRODUCT_FIELDS)[:21])
     return {'results': results[:20], 'truncated': len(results) > 20, 'source': 'PostgreSQL public-safe catalog', 'filters': data}
 
 
@@ -40,8 +42,8 @@ def get_product_details(user, product_id):
     # product_id is validated before queryset use; unknown IDs return 404.
     from rest_framework import serializers
     product_id = serializers.IntegerField(min_value=1, max_value=2147483647).run_validation(product_id)
-    product = get_object_or_404(Product.objects.only(*PUBLIC_FIELDS), pk=product_id)
-    return {field: getattr(product, field) for field in PUBLIC_FIELDS}
+    product = get_object_or_404(Product.objects.only(*COPILOT_PRODUCT_FIELDS), pk=product_id)
+    return {field: getattr(product, field) for field in COPILOT_PRODUCT_FIELDS}
 
 
 def get_authorized_inventory(user, **arguments):

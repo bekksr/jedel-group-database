@@ -43,7 +43,8 @@ class ProductPhotoTests(FixtureMixin, TestCase):
         self.assertTrue(b''.join(image.streaming_content).startswith(b'RIFF'))
         record = public.get('/api/catalog/products/').data['results'][0]
         self.assertEqual(record['photo_url'], response.data['photo_url'])
-        self.assertNotIn('unit_price', record)
+        self.assertIn('unit_price', record)
+        self.assertNotIn('stock_quantity', record)
         self.assertNotIn('stock_quantity', record)
 
     def test_catalog_manager_can_upload_but_viewer_and_anonymous_cannot(self):

@@ -9,10 +9,16 @@ test('session, catalog persistence, Pending amendment, delivery and forbidden wr
   for (const name of ['Suppliers', 'Orders', 'Products']) {
     await page.getByRole('navigation').getByRole('link', {name, exact: true}).click();
     if (name === 'Products') {
-      await expect(page.getByRole('heading', {name: 'Public catalog hardware', exact: true})).toBeVisible();
-      await expect(page.getByText('Unit price', {exact: true})).toHaveCount(0);
-    } else {
+      const publicProduct = page.locator('article.catalog-card').filter({has: page.getByRole('heading', {name: 'Public catalog hardware', exact: true})});
+      await expect(publicProduct).toContainText('90,321.67');
+      await expect(page.getByRole('button', {name: 'Export current page CSV', exact: true})).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText('4321');
+    } else if (name === 'Suppliers') {
       await expect(page.getByRole('heading', {name: 'Role matrix supplier', exact: true})).toBeVisible();
+      await expect(page.locator('article').filter({has: page.getByRole('heading', {name: 'Role matrix supplier', exact: true})})).toContainText('Private matrix address');
+      await expect(page.locator('main')).not.toContainText('private-role@example.test');
+    } else {
+      await expect(page.getByText('Order items · 1', {exact: true})).toBeVisible();
       await expect(page.locator('main')).not.toContainText('private-role@example.test');
     }
   }

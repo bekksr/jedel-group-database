@@ -33,10 +33,15 @@ test('each role can open its permitted sections without leaking private data',as
    await expect(page.locator('main h1')).toBeVisible();
    await expect(page.locator('main')).not.toContainText('Access denied.');
    if(!role.read) {
-    for(const secret of ['private-role@example.test','ROLE-PRIVATE-PHONE','90,321.67','9,876 units']) await expect(page.locator('main')).not.toContainText(secret);
+    for(const secret of ['private-role@example.test','ROLE-PRIVATE-PHONE','9,876 units']) await expect(page.locator('main')).not.toContainText(secret);
     if(section==='Suppliers') await expect(page.locator('app-public-suppliers').getByRole('heading',{name:'Role matrix supplier',exact:true})).toBeVisible();
     if(section==='Orders') await expect(page.locator('app-public-orders').getByRole('heading',{name:'Role matrix supplier',exact:true})).toBeVisible();
-    if(section==='Products') await expect(page.getByRole('heading',{name:'Public catalog hardware',exact:true})).toBeVisible();
+    if(section==='Suppliers') await expect(page.locator('app-public-suppliers')).toContainText('Private matrix address');
+    if(section==='Products') {
+     await expect(page.getByRole('heading',{name:'Public catalog hardware',exact:true})).toBeVisible();
+     await expect(page.locator('app-public-catalog')).toContainText('90,321.67');
+     await expect(page.getByRole('button',{name:'Export current page CSV',exact:true})).toHaveCount(0);
+    }
    } else {
     if(section==='Products') await expect(page.getByText('Warehouse stock',{exact:true}).first()).toBeVisible();
     if(section==='Suppliers') await expect(page.getByText('private-role@example.test',{exact:true})).toBeVisible();
