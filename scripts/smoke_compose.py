@@ -84,7 +84,7 @@ print('Disposable administrator bootstrap verified; credential not displayed.')
     catalog = request('/api/catalog/products/')
     assert catalog['count'] == len(shared_catalog['products']), 'Fresh catalog should match the shared fixture.'
     for product in catalog['results']:
-        assert set(product) == {'product_id', 'product_name', 'category'}
+        assert set(product) == {'product_id', 'product_name', 'category', 'unit_price', 'photo_url'}
     assert request('/api/ai/capabilities/')['chat_configured'] is False
     results = request('/api/ai/products/search/', {'query': 'Notebook Air 13'})['results']
     assert any('Notebook Air 13' in item['product_name'] for item in results), 'Local AI search did not reach PostgreSQL'
