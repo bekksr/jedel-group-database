@@ -80,7 +80,7 @@ test('session, catalog persistence, Pending amendment, delivery and forbidden wr
   await page.locator('input[name="photo"]').setInputFiles({name:'browser-product.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGMUCVjAgA0wYRUdtBIAz5QBFMu9xk0AAAAASUVORK5CYII=','base64')});
   await page.getByRole('button', {name: 'Save product', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Browser product', exact: true})).toBeVisible();
-  const browserProduct = page.locator('.catalog-card').filter({hasText:'Browser product'});
+  const browserProduct = page.locator('.catalog-card').filter({has:page.getByRole('heading',{name:'Browser product',exact:true})});
   await expect(browserProduct.locator('img')).toHaveAttribute('src', /api\/catalog\/products\/\d+\/photo\//);
   await browserProduct.getByRole('button', {name:'Edit', exact:true}).click();
   await expect(page.getByRole('heading', {name:'Edit product', exact:true})).toBeInViewport();
