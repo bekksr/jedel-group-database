@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, EMPTY, catchError, finalize, of, startWith, switchMap, tap, timer } from 'rxjs';
@@ -8,10 +9,12 @@ import { displayProductName } from '../core/data/product-metadata';
 import { UiLanguage } from '../core/ui-language';
 import { ProductPhoto } from '../components/product-photo';
 import { CsvExport } from '../core/data/csv-export';
-@Component({selector: 'app-public-catalog', imports: [FormsModule, ProductPhoto], template: `
+import { Auth } from '../auth';
+import { demoProductDescription, legacyProductDescription } from '../core/data/product-metadata';
+@Component({selector: 'app-public-catalog', imports: [FormsModule, ProductPhoto, DecimalPipe], styles: [`.public-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:20px}.public-product-card{display:flex;flex-direction:column;gap:10px}.public-product-card h2{margin:0}.public-product-card .product-price{font-size:1.2rem;font-weight:750;color:var(--accent)}.public-product-card dl{margin:0}.public-product-card dt{color:var(--muted);font-size:.88rem}.public-product-card dd{margin:3px 0}.public-product-card .description{margin:0;color:var(--muted);line-height:1.55}`], template: `
   <div class="heading"><div><h1>{{ text('Products') }}</h1><p class="subtitle">{{ text('Explore the Jedel.Group product catalog.') }}</p></div>
   </div>
-  <p class="hint">{{ text('Product names and categories are public. Purchasing prices, inventory and supplier contacts remain private.') }}</p>
+  <p class="hint">{{ text('Browse product names, descriptions and unit prices. Stock details and supplier contacts remain private.') }}</p>
   <div class="catalog-toolbar">
     <div class="search-field">
       <label for="catalog-search">{{ text('Search products') }}</label>
@@ -27,23 +30,29 @@ import { CsvExport } from '../core/data/csv-export';
     <label>{{ text('Category') }}<select [ngModel]="category()" (ngModelChange)="setCategory($event)"><option value="">{{ text('All categories') }}</option>@for(value of categories(); track value) {<option [value]="value">{{value}}</option>}</select></label>
     <label>{{ text('Sort by') }}
       <select [ngModel]="ordering()" (ngModelChange)="setOrdering($event)">
-        <option value="product_id">{{ text('Product ID ↑') }}</option>
-        <option value="-product_id">{{ text('Product ID ↓') }}</option>
+        <option value="product_id">{{ text('Product ID ascending') }}</option>
+        <option value="-product_id">{{ text('Product ID descending') }}</option>
+        <option value="product_name">{{ text('Product name ascending') }}</option>
+        <option value="-product_name">{{ text('Product name descending') }}</option>
+        <option value="unit_price">{{ text('Unit price ascending') }}</option>
+        <option value="-unit_price">{{ text('Unit price descending') }}</option>
       </select>
     </label>
-    <button type="button" class="secondary" [disabled]="loading() || !products().length" (click)="downloadCsv()">{{ text('Export current page CSV') }}</button>
+    @if(canExport()) {<button type="button" class="secondary" [disabled]="loading() || !products().length" (click)="downloadCsv()">{{ text('Export current page CSV') }}</button>}
   </div>
   @if(categoryError()) {<p class="error" role="alert">{{ text('Categories could not be loaded.') }} <button class="secondary" (click)="loadCategories()">{{ text('Retry categories') }}</button></p>}
   @if(loading()) {<p role="status">{{ text('Loading products...') }}</p>}
   @else if(error()) {<p class="error" role="alert">{{ text(error()) }} <button class="secondary" (click)="refresh()">{{ text('Retry catalog') }}</button></p>}
   @else {
     <p role="status">{{ text('{count} product(s) found.', {count: count()}) }}</p>
-    <div class="cards" [attr.aria-label]="text('Public product catalog')">
+    <div class="public-product-grid" [attr.aria-label]="text('Public product catalog')">
       @for(product of products(); track product.product_id) {
-        <article class="panel catalog-card">
+        <article class="panel catalog-card public-product-card">
             <app-product-photo [name]="product.product_name" [photoUrl]="product.photo_url" />
           <p class="eyebrow">{{ product.category || text('Uncategorized') }}</p>
           <h2>{{ displayName(product.product_name) }}</h2>
+          <p class="product-price">{{ product.unit_price | number:'1.2-2' }} {{ text('KZT') }}</p>
+          <div><h3>{{ text('Description') }}</h3><p class="description">{{ description(product) || text('No description is available for this product.') }}</p></div>
           <dl><div><dt>{{ text('Product ID') }}</dt><dd>#{{ product.product_id }}</dd></div></dl>
         </article>
       } @empty {<p class="panel empty-state">{{ text('No products match your search.') }}</p>}
@@ -61,6 +70,8 @@ import { CsvExport } from '../core/data/csv-export';
 export class PublicCatalogPage {
   readonly displayName = displayProductName;
   readonly text = inject(UiLanguage).text;
+  private readonly auth = inject(Auth);
+  readonly canExport = () => !!(this.auth.user()?.capabilities.transition_orders || this.auth.user()?.capabilities.delete_records);
   private readonly csv = inject(CsvExport);
   private readonly service = inject(PublicCatalogService);
   private readonly destroy = inject(DestroyRef);
@@ -70,7 +81,8 @@ export class PublicCatalogPage {
   readonly products = signal<PublicProduct[]>([]); readonly categories = signal<string[]>([]);
   readonly loading = signal(false); readonly error = signal(''); readonly categoryError = signal(false);
   readonly count = signal(0); readonly next = signal(false); readonly previous = signal(false);
-  downloadCsv() { this.csv.download('jedel-public-catalog.csv', ['Product ID', 'Product', 'Category'], this.products().map(p => [p.product_id, this.displayName(p.product_name), p.category])); }
+  description(product: PublicProduct) { return demoProductDescription(product.product_name) || legacyProductDescription(product.product_id, product.product_name, product.category ?? ''); }
+  downloadCsv() { if (!this.canExport()) return; this.csv.download('jedel-public-catalog.csv', ['Product ID', 'Product', 'Category', 'Unit price KZT'], this.products().map(p => [p.product_id, this.displayName(p.product_name), p.category, p.unit_price])); }
   constructor() {
     this.requests.pipe(startWith(0), switchMap(delay => {
       this.loading.set(true); this.error.set(''); this.products.set([]);

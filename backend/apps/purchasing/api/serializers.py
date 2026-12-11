@@ -51,15 +51,15 @@ class PublicProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['product_id', 'product_name', 'category', 'photo_url']
+        fields = ['product_id', 'product_name', 'category', 'unit_price', 'photo_url']
         read_only_fields = fields
 
 
 class PublicSupplierSerializer(serializers.ModelSerializer):
-    """Only supplier identity is public; contact and address fields stay private."""
+    """Public directory exposes business location, but no direct contact details."""
     class Meta:
         model = Supplier
-        fields = ['supplier_id', 'supplier_name']
+        fields = ['supplier_id', 'supplier_name', 'address']
         read_only_fields = fields
 
 

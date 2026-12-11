@@ -9,7 +9,7 @@ from .models import Product
 from .services import create_order
 from .tests import FixtureMixin
 
-PUBLIC_FIELDS = {'product_id', 'product_name', 'category', 'photo_url'}
+PUBLIC_FIELDS = {'product_id', 'product_name', 'category', 'unit_price', 'photo_url'}
 
 class PublicCatalogTests(FixtureMixin, TestCase):
     def setUp(self):
@@ -22,7 +22,7 @@ class PublicCatalogTests(FixtureMixin, TestCase):
 
     def assert_safe(self, record):
         self.assertEqual(set(record), PUBLIC_FIELDS)
-        self.assertNotIn('unit_price', record); self.assertNotIn('stock_quantity', record)
+        self.assertIn('unit_price', record); self.assertNotIn('stock_quantity', record)
 
     def test_anonymous_list_detail_and_categories_are_safe_and_do_not_select_private_columns(self):
         with CaptureQueriesContext(connection) as queries:
@@ -31,7 +31,7 @@ class PublicCatalogTests(FixtureMixin, TestCase):
         self.assertEqual(response.data['count'], 2)
         for row in response.data['results']: self.assert_safe(row)
         sql = ' '.join(query['sql'] for query in queries.captured_queries)
-        self.assertNotIn('unit_price', sql); self.assertNotIn('stock_quantity', sql)
+        self.assertIn('unit_price', sql); self.assertNotIn('stock_quantity', sql)
         response = self.public.get(f'/api/catalog/products/{self.product.pk}/')
         self.assertEqual(response.status_code, 200); self.assert_safe(response.data)
         self.assertEqual(self.public.get('/api/catalog/categories/').data['results'], ['Hardware', 'Office'])
@@ -58,10 +58,10 @@ class PublicCatalogTests(FixtureMixin, TestCase):
         order = create_order(supplier_id=self.supplier.pk, order_date=timezone.localdate(), items=[{'product_id': self.product.pk, 'quantity': 3}])
         suppliers = self.public.get('/api/catalog/suppliers/')
         self.assertEqual(suppliers.status_code, 200)
-        self.assertEqual(suppliers.data['results'][0], {'supplier_id': self.supplier.pk, 'supplier_name': self.supplier.supplier_name})
+        self.assertEqual(suppliers.data['results'][0], {'supplier_id': self.supplier.pk, 'supplier_name': self.supplier.supplier_name, 'address': 'SECRET-ADDRESS'})
         self.assertNotIn(self.supplier.email, str(suppliers.data))
         self.assertNotIn(self.supplier.phone, str(suppliers.data))
-        self.assertNotIn(self.supplier.address, str(suppliers.data))
+        self.assertIn(self.supplier.address, str(suppliers.data))
         orders = self.public.get('/api/catalog/orders/')
         self.assertEqual(orders.status_code, 200)
         record = next(row for row in orders.data['results'] if row['order_id'] == order.pk)
@@ -75,7 +75,7 @@ class PublicCatalogTests(FixtureMixin, TestCase):
         self.assertEqual(self.public.get('/api/catalog/orders/', {'status': 'Pending'}).status_code, 400)
 
     def test_filters_and_metadata_cannot_infer_private_values_or_enable_writes(self):
-        for query in [{'ordering': 'unit_price'}, {'ordering': '-stock_quantity'}, {'unit_price__lt': '100'}, {'fields': 'unit_price'}, {'stock_quantity': '5'}]:
+        for query in [{'ordering': '-stock_quantity'}, {'ordering': 'supplier__email'}, {'unit_price__lt': '100'}, {'fields': 'unit_price'}, {'stock_quantity': '5'}]:
             self.assertEqual(self.public.get('/api/catalog/products/',query).status_code,400)
         self.product.unit_price = Decimal('99123.45'); self.product.save(update_fields=['unit_price'])
         self.assertEqual(self.public.get('/api/catalog/products/',{'search': '99123.45'}).data['count'],0)
@@ -86,7 +86,7 @@ class PublicCatalogTests(FixtureMixin, TestCase):
         self.assertEqual(self.public.post('/api/catalog/categories/',{},format='json').status_code,405)
         self.assertEqual(Product.objects.count(),before)
         metadata = self.public.options('/api/catalog/products/').data
-        self.assertNotIn('unit_price',str(metadata)); self.assertNotIn('stock_quantity',str(metadata))
+        self.assertNotIn('stock_quantity',str(metadata))
 
     def test_pagination_and_public_sorting_preserve_allowlist(self):
         for index in range(26): Product.objects.create(product_name=f'Catalog {index}', category='Hardware', unit_price='17.25', stock_quantity=0)
@@ -94,6 +94,16 @@ class PublicCatalogTests(FixtureMixin, TestCase):
         self.assertEqual(len(response.data['results']),25); self.assertIsNotNone(response.data['next'])
         for row in response.data['results']: self.assert_safe(row)
         self.assertEqual(len(self.public.get('/api/catalog/products/',{'category':'Hardware','page':2}).data['results']),2)
+
+    def test_public_sorting_supports_product_name_and_unit_price_without_stock(self):
+        Product.objects.create(product_name='Zeta item', category='Hardware', unit_price='30.00', stock_quantity=4)
+        Product.objects.create(product_name='Alpha item', category='Hardware', unit_price='1.00', stock_quantity=7)
+        names = self.public.get('/api/catalog/products/', {'ordering': 'product_name'}).data['results']
+        prices = self.public.get('/api/catalog/products/', {'ordering': 'unit_price'}).data['results']
+        self.assertEqual(names[0]['product_name'], 'Alpha item')
+        self.assertEqual(prices[0]['unit_price'], '1.00')
+        for row in names + prices:
+            self.assert_safe(row)
 
     def test_existing_named_roles_retain_private_capabilities(self):
         for index, role in enumerate(['Purchasing Employee','Purchasing Manager','System Administrator','Analyst / Tester','Security Administrator']):

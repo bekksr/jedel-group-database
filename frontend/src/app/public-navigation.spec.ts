@@ -42,7 +42,7 @@ it('shows the safe catalog to a signed-in security role without loading private 
   http.expectOne(request => request.url === '/api/catalog/products/').flush({count: 0, next: null, previous: null, results: []});
   http.expectOne('/api/catalog/categories/').flush({results: []});
   harness.detectChanges();
-  expect(harness.routeNativeElement?.textContent).toContain('Product names and categories are public');
+  expect(harness.routeNativeElement?.textContent).toContain('Browse product names, descriptions and unit prices.');
   http.expectNone(request => request.url.startsWith('/api/'));
 });
 it('hides analytics and Jedel AI links from guests and shows them to User roles', async () => {

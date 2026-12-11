@@ -117,7 +117,7 @@ type StockFilter = '' | 'in' | 'out';
           </select>
         </label>
         <p class="result-count" role="status">{{ text('{count} of {total} products', {count: filtered().length, total: data.products().length}) }}</p>
-        <button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>
+        @if (data.permissions().transitionOrders || data.permissions().deleteRecords) {<button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>}
       </div>
 
       @if (hasSampleProducts()) {

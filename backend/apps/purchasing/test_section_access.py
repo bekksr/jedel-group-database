@@ -30,11 +30,11 @@ class FiveSectionPermissionTests(FixtureMixin,TestCase):
                         self.assertNotIn(self.supplier.email,str(response.data));self.assertNotIn('unit_price',str(response.data));self.assertNotIn('stock_quantity',str(response.data))
             for path in ['/api/catalog/products/',f'/api/catalog/products/{self.product.pk}/','/api/catalog/categories/','/api/catalog/suppliers/','/api/catalog/orders/']:
                 response=client.get(path);self.assertEqual(response.status_code,200)
-                self.assertNotIn('unit_price',str(response.data));self.assertNotIn('stock_quantity',str(response.data));self.assertNotIn(self.supplier.email,str(response.data))
+                self.assertNotIn('stock_quantity',str(response.data));self.assertNotIn(self.supplier.email,str(response.data))
 
     def test_unauthorized_filters_cannot_disclose_contact_order_or_financial_fields(self):
         client=APIClient();user=User.objects.create_user('security-filter');user.groups.add(Group.objects.get_or_create(name='Security Administrator')[0]);client.force_login(user)
         for path in ['/api/suppliers/?search=supplier@example.test','/api/orders/?ordering=order_id','/api/dashboard/?low_stock_threshold=999999','/api/analytics/supplier-spending/?supplier_id=1']:
             self.assertEqual(client.get(path).status_code,403)
-        for path in ['/api/catalog/products/?fields=email','/api/catalog/products/?ordering=unit_price','/api/catalog/products/?stock_quantity__gte=1']:
+        for path in ['/api/catalog/products/?fields=email','/api/catalog/products/?ordering=stock_quantity','/api/catalog/products/?stock_quantity__gte=1']:
             self.assertEqual(client.get(path).status_code,400)

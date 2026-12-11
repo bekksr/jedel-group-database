@@ -13,8 +13,8 @@ Canonical business base: /api/. The legacy /api/v1/ business alias remains. Acco
 | POST | /api/auth/password/ | current_password, new_password, and new_password_confirm; validates and hashes; verifies current password |
 | POST | /api/auth/password-reset/ | email; always returns the same acknowledgement; sends a single-use email link only for one active account match |
 | POST | /api/auth/password-reset/confirm/ | uid, token, new_password, new_password_confirm; validates a non-expired single-use token and password |
-| GET | /api/catalog/products/ | Public paginated IDs/names/categories; search/category/page/public-field ordering only |
-| GET | /api/catalog/products/{id}/ | Public safe detail; no purchasing price or inventory |
+| GET | /api/catalog/products/ | Public paginated IDs/names/categories/unit prices; search/category/page/public-field ordering only |
+| GET | /api/catalog/products/{id}/ | Public safe detail including unit price; no inventory |
 | GET | /api/catalog/categories/ | Public distinct category names; no prices, stock or contacts |
 | GET | /api/access/ | Protected purchasing workspace capabilities; use /auth/me/ for the current user's capabilities |
 | GET/POST | /api/suppliers/ | Protected list/create |
@@ -45,6 +45,6 @@ Money uses decimal strings and captured item prices; delivery and cancellation u
 
 ## Public catalog policy
 
-Public catalog and record endpoints are explicitly allowlisted and read-only. Anonymous users may browse product/category names, supplier names and order summaries with line item names and quantities. Supplier contact details, prices, stock and other private fields are omitted. These public endpoints accept no writes (405) and reject unrecognized filters/field-selection parameters. Authenticated users use protected endpoints according to their capabilities; User and Purchasing Employee can read business data and create orders, while approval remains restricted to higher roles.
+Public catalog and record endpoints are explicitly allowlisted and read-only. Anonymous users may browse product/category names, unit prices, supplier names and business addresses, and order summaries with line item names and quantities. Supplier email/phone, warehouse stock and other private fields are omitted. These public endpoints accept no writes (405) and reject unrecognized filters/field-selection parameters. Authenticated users use protected endpoints according to their capabilities; User and Purchasing Employee can read business data and create orders, while approval remains restricted to higher roles. CSV export controls are shown only to Purchasing Manager and System Administrator accounts.
 
 No AI search endpoint exists in the inspected application. This catalog implements ordinary keyword/category search only, with no model/provider calls or exposure of purchasing data to an AI service. Any later public AI endpoint must use the same approved-field boundary.

@@ -14,21 +14,29 @@ function initial() {
   http.expectOne('/api/catalog/categories/').flush({results:['Hardware','Office']});
   return {fixture,request};
 }
-it('renders Basic User safe products with category filters and no confidential fields or edit controls',async()=>{
+it('renders public prices, safe products and category filters without stock or edit controls',async()=>{
   TestBed.inject(Auth).user.set({username:'basic',name:'Basic',email:'b@example.test',role:'Basic User',capabilities:{read:false}});
   const {fixture,request}=initial();
-  request.flush({count:1,next:null,previous:null,results:[{product_id:7,product_name:'Safe product',category:'Hardware'}]});
+  request.flush({count:1,next:null,previous:null,results:[{product_id:7,product_name:'Safe product',category:'Hardware',unit_price:'1250.00'}]});
   await fixture.whenStable();
   expect(fixture.nativeElement.textContent).toContain('Safe product');
   expect(fixture.nativeElement.querySelector('select').textContent).toContain('Office');
   expect(fixture.nativeElement.textContent).not.toContain('Warehouse stock');
-  expect(fixture.nativeElement.textContent).not.toContain('Unit price');
+  expect(fixture.nativeElement.textContent).toContain('1,250.00');
+  expect(fixture.nativeElement.textContent).not.toContain('Export current page CSV');
   expect(fixture.nativeElement.querySelectorAll('form').length).toBe(0);
   expect(fixture.nativeElement.textContent).not.toContain('Access denied');
   fixture.componentInstance.setCategory('Office');
   const filtered=http.expectOne(request => request.url === '/api/catalog/products/' && request.params.get('category') === 'Office');
   filtered.flush({count:0,next:null,previous:null,results:[]}); await fixture.whenStable();
   expect(fixture.nativeElement.textContent).toContain('No products match');
+});
+it('shows catalog CSV export only to manager-level roles',async()=>{
+  TestBed.inject(Auth).user.set({username:'manager',name:'Manager',email:'m@example.test',role:'Purchasing Manager',capabilities:{read:true,transition_orders:true}});
+  const {fixture,request}=initial();
+  request.flush({count:0,next:null,previous:null,results:[]});
+  await fixture.whenStable();
+  expect(fixture.nativeElement.textContent).toContain('Export current page CSV');
 });
 it('sends search only to the safe endpoint and resets pagination',async()=>{
   const {fixture,request}=initial(); request.flush({count:0,next:null,previous:null,results:[]});

@@ -56,7 +56,7 @@ import { CsvExport } from '../core/data/csv-export';
           </select>
         </label>
         <p class="result-count" role="status">{{ text('{count} of {total} suppliers', {count: filtered().length, total: data.suppliers().length}) }}</p>
-        <button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>
+        @if (data.permissions().transitionOrders || data.permissions().deleteRecords) {<button type="button" class="secondary" (click)="downloadCsv()">{{ text('Export CSV') }}</button>}
       </div>
 
       <div class="cards catalog-cards">

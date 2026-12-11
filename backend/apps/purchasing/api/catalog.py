@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from ..models import Product, Supplier, PurchaseOrder
 from .serializers import PublicProductSerializer, PublicSupplierSerializer, PublicOrderSerializer
 
-PUBLIC_FIELDS = ('product_id', 'product_name', 'category')
+PUBLIC_FIELDS = ('product_id', 'product_name', 'category', 'unit_price')
 
 class PublicProductViewSet(viewsets.ReadOnlyModelViewSet):
     authentication_classes = []
@@ -60,7 +60,7 @@ class PublicSupplierViewSet(PublicRecordsViewSet):
     serializer_class = PublicSupplierSerializer
     def get_queryset(self):
         self._check_params()
-        return Supplier.objects.only('supplier_id', 'supplier_name').order_by('supplier_id')
+        return Supplier.objects.only('supplier_id', 'supplier_name', 'address').order_by('supplier_id')
 
 
 class PublicOrderViewSet(PublicRecordsViewSet):

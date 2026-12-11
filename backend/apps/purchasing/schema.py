@@ -3,8 +3,8 @@ from django.http import JsonResponse, HttpResponse
 from html import escape
 
 OPERATIONS = {
-    '/api/catalog/products/': {'get': 'Public product identifiers, names and categories only; search/category filters and pagination'},
-    '/api/catalog/products/{id}/': {'get': 'Public product detail; no prices or stock'},
+    '/api/catalog/products/': {'get': 'Public product names, categories and unit prices; search/category/order filters and pagination; no stock'},
+    '/api/catalog/products/{id}/': {'get': 'Public product details including unit price; no stock'},
     '/api/catalog/categories/': {'get': 'Public product category names only'},
     '/api/auth/csrf/': {'get': 'Obtain a CSRF cookie before login or registration'},
     '/api/auth/register/': {'post': 'Create an active User with catalog, AI and order-preparation access and an authenticated session'},
