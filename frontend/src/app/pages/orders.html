@@ -104,7 +104,7 @@
       <div class="actions">
         @for (nextStatus of transitions(order.status); track nextStatus) {
           <button class="secondary" type="button" [disabled]="!canTransition()" (click)="transition(order.order_id, nextStatus)">
-            {{ text('Mark ' + nextStatus) }}
+            {{ text('Mark {status}', {status: text(nextStatus)}) }}
           </button>
         }
       </div>

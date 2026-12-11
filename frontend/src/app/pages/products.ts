@@ -1,5 +1,5 @@
 import { WorkspaceStatus } from './workspace-status';
-import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal, untracked, ViewChild } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -16,11 +16,12 @@ type StockFilter = '' | 'in' | 'out';
 @Component({selector:"ng-component-products",
   imports: [WorkspaceStatus, DecimalPipe, FormsModule, RouterLink, ProductPhoto],
   styles: [`
-    .catalog-form{width:min(100%,780px);padding:clamp(18px,3vw,30px);border:1px solid var(--line);box-shadow:0 16px 42px #14233d14;scroll-margin-top:24px}
+    .catalog-form{width:min(100%,900px);margin:0 auto var(--section-gap);padding:clamp(20px,3vw,34px);border:1px solid var(--line);background:linear-gradient(145deg,var(--surface),var(--surface-subtle));box-shadow:0 18px 48px #14233d18;scroll-margin-top:32px;animation:form-enter 180ms ease-out}
+    @keyframes form-enter{from{opacity:0;transform:translateY(8px)}}
     .dialog-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#07142688;backdrop-filter:blur(3px)}.confirm-dialog{box-sizing:border-box;width:min(440px,100%);padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #07142655}.confirm-dialog h2{margin-top:0}.confirm-dialog .actions{justify-content:flex-end}.confirm-dialog .danger{border-color:#b42318;background:#b42318;color:#fff}
-    .form-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px}.form-heading h2{margin:0}.form-heading p{margin:6px 0 0;color:var(--muted)}
-    .product-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}.product-form-grid label{display:grid;gap:7px;font-weight:650}.product-form-grid input,.product-form-grid select{width:100%;box-sizing:border-box}
-    .photo-drop{position:relative;display:grid;place-items:center;min-height:178px;padding:18px;border:1px dashed var(--line);border-radius:14px;background:var(--tint);text-align:center;cursor:pointer}.photo-drop:hover,.photo-drop:focus-within{border-color:var(--accent)}.photo-drop strong{display:block;margin-bottom:5px}.photo-drop small{color:var(--muted)}.photo-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.photo-preview{display:block;max-width:100%;max-height:200px;object-fit:contain;border-radius:10px;margin:0 auto 10px}.current-photo{display:block;width:min(100%,260px);margin:0 auto}.photo-field{grid-column:1/-1}.form-note{margin:18px 0;color:var(--muted)}
+    .form-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--line)}.form-heading h2{margin:0}.form-heading p{margin:6px 0 0;color:var(--muted)}.form-title{display:flex;align-items:flex-start;gap:12px}.form-icon{display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border-radius:12px;background:var(--tint);color:var(--accent);font-size:20px}.form-close{min-width:42px;padding-inline:12px;font-size:20px;line-height:1}
+    .product-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}.product-form-grid label{display:grid;align-content:start;gap:7px;font-weight:650}.product-form-grid input,.product-form-grid select{width:100%;min-height:46px;box-sizing:border-box}.field-hint{margin:0;color:var(--muted);font-size:12px;font-weight:400}.category-new{grid-column:1/-1}
+    .photo-drop{position:relative;display:grid;place-items:center;min-height:150px;padding:18px;border:1px dashed var(--input-line);border-radius:14px;background:var(--tint);text-align:center;cursor:pointer;transition:border-color 150ms ease,background-color 150ms ease}.photo-drop:hover,.photo-drop:focus-within{border-color:var(--accent);background:var(--surface-subtle)}.photo-drop strong{display:block;margin-bottom:5px}.photo-drop small{color:var(--muted)}.photo-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.photo-preview{display:block;max-width:min(100%,420px);max-height:230px;object-fit:contain;border-radius:10px;margin:0 auto 10px}.current-photo{display:block;width:min(100%,300px);margin:0 auto 12px}.photo-field{grid-column:1/-1}.photo-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.form-note{margin:18px 0;color:var(--muted)}.form-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.form-footer p{margin:0;color:var(--muted);font-size:13px}
     @media(max-width:640px){.product-form-grid{grid-template-columns:1fr}.photo-field{grid-column:auto}.form-heading{align-items:center}}
   `],
   template: `
@@ -30,37 +31,37 @@ type StockFilter = '' | 'in' | 'out';
     @if (data.permissions().manageCatalog) {
       <button class="catalog-create" [disabled]="busy() || data.loading()" (click)="edit()">{{ text('New product') }}</button>
       @if (formOpen()) {
-        <form class="panel narrow catalog-form" (ngSubmit)="save()">
-          <div class="form-heading"><div><h2>{{ text(editingId === undefined ? 'New product' : 'Edit product') }}</h2><p>{{ text('Add product details and an optional photo.') }}</p></div></div>
+        <form #catalogForm class="panel catalog-form" aria-labelledby="product-form-title" (ngSubmit)="save()">
+          <div class="form-heading"><div class="form-title"><span class="form-icon" aria-hidden="true">{{ editingId === undefined ? '+' : '✎' }}</span><div><h2 id="product-form-title">{{ text(editingId === undefined ? 'New product' : 'Edit product') }}</h2><p>{{ text('Add product details and an optional photo.') }}</p></div></div><button type="button" class="secondary form-close" [attr.aria-label]="text('Close form')" [title]="text('Close form')" [disabled]="busy()" (click)="closeForm()">×</button></div>
           <div class="product-form-grid">
-          <label>{{ text('Product name') }}<input name="product_name" [(ngModel)]="draft.product_name" required maxlength="100" autocomplete="off"></label>
+          <label>{{ text('Product name') }}<input name="product_name" [(ngModel)]="draft.product_name" required maxlength="100" autocomplete="off" [placeholder]="text('For example, Wireless Keyboard')"><small class="field-hint">{{ text('Use a clear product name customers can search for.') }}</small></label>
           <label>{{ text('Category') }}
             <select name="category" [attr.aria-label]="text('Category')" [ngModel]="categoryChoice()" (ngModelChange)="setCategoryChoice($event)">
               <option value="">{{ text('Choose a category') }}</option>
               @for (name of categories(); track name) { <option [value]="name">{{ name }}</option> }
               <option value="__custom__">{{ text('Add a new category...') }}</option>
             </select>
+            <small class="field-hint">{{ text('Select a category already used in your catalog, or add a new one.') }}</small>
           </label>
           @if (categoryChoice() === '__custom__') {
-            <label>{{ text('New category') }}<input name="custom_category" [(ngModel)]="customCategory" maxlength="50" required></label>
+            <label class="category-new">{{ text('New category') }}<input name="custom_category" [(ngModel)]="customCategory" maxlength="50" required [placeholder]="text('For example, Office equipment')"></label>
           }
-          <label>{{ text('Unit price') }}<input name="unit_price" type="number" [(ngModel)]="draft.unit_price" required min="0" max="99999999.99" step="0.01"></label>
+          <label>{{ text('Unit price') }}<input name="unit_price" type="number" [(ngModel)]="draft.unit_price" required min="0" max="99999999.99" step="0.01"><small class="field-hint">{{ text('Price in KZT. Stock is updated through confirmed deliveries.') }}</small></label>
           @if (data.mode === 'api') {
             <div class="photo-field">
-              @if (selectedPhoto(); as photo) { <img class="photo-preview" [src]="photoPreview()" [alt]="text('Selected product photo')"><p class="hint">{{ text('Selected: {name}', {name: photo.name}) }}</p> }
+              @if (selectedPhoto(); as photo) { <img class="photo-preview" [src]="photoPreview()" [alt]="text('Selected product photo')"><div class="photo-controls"><p class="hint">{{ text('Selected: {name}', {name: photo.name}) }}</p><button type="button" class="secondary" [disabled]="busy()" (click)="clearPhoto()">{{ text('Remove selected photo') }}</button></div> }
               @else if (editingProduct(); as product) { <app-product-photo class="current-photo" [name]="product.product_name" [photoUrl]="product.photo_url" /> }
               <label class="photo-drop" (dragover)="$event.preventDefault()" (drop)="dropPhoto($event)">
-                <span><strong>{{ text(selectedPhoto() ? 'Choose another photo' : 'Add a product photo') }}</strong><small>{{ text('JPEG, PNG or WebP · up to 5 MB') }}</small></span>
+                <span><strong>{{ text(selectedPhoto() ? 'Choose another photo' : (editingId !== undefined && editingProduct()?.photo_url ? 'Replace product photo' : 'Add a product photo')) }}</strong><small>{{ text('JPEG, PNG or WebP · up to 5 MB') }}</small></span>
                 <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectPhoto($event)" [disabled]="busy()">
               </label>
             </div>
           }
           </div>
-          <p>{{ text('Stock changes only through confirmed deliveries.') }}</p>
-          <div class="actions">
+          <div class="form-footer"><p>{{ text('Your changes appear in the shared product catalog after saving.') }}</p><div class="actions">
             <button [disabled]="busy() || data.loading()">{{ text(savedProductId() ? 'Retry photo upload' : 'Save product') }}</button>
-            <button type="button" class="secondary" [disabled]="busy()" (click)="formOpen.set(false)">{{ text('Cancel') }}</button>
-          </div>
+            <button type="button" class="secondary" [disabled]="busy()" (click)="closeForm()">{{ text('Cancel') }}</button>
+          </div></div>
         </form>
       }
     }
@@ -189,6 +190,8 @@ export class ProductsPage {
   description(product: Product) { return product.description || demoProductDescription(product.product_name) || legacyProductDescription(product.product_id, product.product_name, product.category); }
   toggleDetails(event: Event, id: number) { event.preventDefault(); this.openProductId.update(current => current === id ? null : id); }
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  @ViewChild('catalogForm') private catalogForm?: ElementRef<HTMLFormElement>;
   constructor() {
     let opened = false;
     effect(() => {
@@ -216,12 +219,14 @@ export class ProductsPage {
     this.editingPrefix = catalogNamePrefix(p?.product_name ?? '');
     this.draft = p ? {product_name: this.displayName(p.product_name), category: p.category, unit_price: p.unit_price} : {product_name: '', category: '', unit_price: 0};
     this.error.set(''); this.formOpen.set(true);
-    setTimeout(() => {
-      const form = document.querySelector<HTMLFormElement>('.catalog-form');
-      form?.scrollIntoView?.({behavior: 'smooth', block: 'center'});
-      form?.querySelector<HTMLInputElement>('[name="product_name"]')?.focus();
-    }, 0);
+    afterNextRender(() => {
+      const form = this.catalogForm?.nativeElement;
+      form?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+      form?.querySelector<HTMLInputElement>('[name="product_name"]')?.focus({preventScroll: true});
+    }, {injector: this.injector});
   }
+  closeForm() { if (this.busy()) return; this.formOpen.set(false); this.setSelectedPhoto(null); this.savedProductId.set(null); }
+  clearPhoto() { if (this.busy()) return; this.setSelectedPhoto(null); this.savedProductId.set(null); }
   setCategoryChoice(value: string) {
     this.categoryChoice.set(value);
     if (value !== '__custom__') this.draft = {...this.draft, category: value};
